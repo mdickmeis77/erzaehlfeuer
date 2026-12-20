@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { startCombat } from "@/app/actions/combat";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { CombatStage } from "@/components/combat/CombatStage";
 import { Composer } from "@/components/Composer";
 import { PostItem } from "@/components/PostItem";
 import { QuickChecks } from "@/components/sheet/QuickChecks";
@@ -7,6 +9,7 @@ import { RollProvider } from "@/components/sheet/RollPanel";
 import { requireUser } from "@/lib/auth";
 import { listMembers, requireCampaign } from "@/lib/campaign";
 import { listOwnCharacters } from "@/lib/character";
+import { loadEncounter, viewEncounter } from "@/lib/combat";
 import { listSceneParticipants, listVisiblePosts, requireScene } from "@/lib/scene";
 import { isGm } from "@/lib/visibility";
 import { computeSheet } from "@/rules/sheet";
@@ -19,12 +22,14 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
   const scene = await requireScene(id, sceneId, viewer);
   const gm = isGm(role);
 
-  const [posts, members, participants, characters] = await Promise.all([
+  const [posts, members, participants, characters, encounter] = await Promise.all([
     listVisiblePosts(sceneId, viewer),
     listMembers(id),
     scene.visibility === "restricted" ? listSceneParticipants(sceneId) : Promise.resolve([]),
     listOwnCharacters(id, user.id),
+    loadEncounter(sceneId),
   ]);
+  const combat = encounter ? viewEncounter(encounter, { gm, userId: user.id }) : null;
 
   // Spielleitung flüstert an Spieler (in privaten Szenen nur an Teilnehmer), Spieler nur an die SL
   const participantIds = new Set(participants.map((p) => p.userId));
@@ -36,7 +41,7 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
 
   return (
     <main className="page max-w-3xl pb-40">
-      <AutoRefresh intervalMs={scene.mode === "live" ? 4000 : 30000} />
+      <AutoRefresh intervalMs={scene.mode === "live" || combat ? 4000 : 30000} />
       <Link href={`/kampagnen/${id}`} className="hint">← {campaign.name}</Link>
       <div className="mt-2 mb-1 flex flex-wrap items-center gap-2">
         <h1 className="h1 mb-0">{scene.title}</h1>
@@ -55,6 +60,13 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
           posts.map((p) => <PostItem key={p.id} post={p} viewerId={user.id} />)
         )}
       </section>
+
+      {combat && <CombatStage view={combat} gm={gm} campaignId={id} sceneId={sceneId} />}
+      {!combat && gm && (
+        <form action={startCombat.bind(null, id, sceneId)} className="mt-4">
+          <button className="btn">⚔️ Kampf beginnen</button>
+        </form>
+      )}
 
       <section className="mt-6">
         <Composer

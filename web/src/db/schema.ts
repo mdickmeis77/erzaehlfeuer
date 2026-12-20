@@ -203,6 +203,55 @@ export const waitlist = pgTable("waitlist", {
   createdAt: createdAt(),
 });
 
+// Kampf ohne Karte: ein Kampf gehört zu einer Szene; Teilnehmer stehen in Zonen statt auf einem Raster
+export const encounters = pgTable(
+  "encounters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    sceneId: uuid("scene_id")
+      .notNull()
+      .references(() => scenes.id, { onDelete: "cascade" }),
+    round: integer("round").notNull().default(1),
+    // Wer gerade dran ist (statt Index, damit eine geänderte Reihenfolge nichts verschiebt)
+    currentId: uuid("current_id"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("encounters_scene_idx").on(t.sceneId)],
+);
+
+export const combatants = pgTable(
+  "combatants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    encounterId: uuid("encounter_id")
+      .notNull()
+      .references(() => encounters.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"character" | "npc">().notNull(),
+    // Bei Charakteren kommen Name und Trefferpunkte aus dem Charakter
+    characterId: uuid("character_id").references(() => characters.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    initiative: integer("initiative"),
+    initBonus: integer("init_bonus").notNull().default(0),
+    // Fester Zufallswert für Gleichstände
+    tiebreak: integer("tiebreak").notNull().default(0),
+    zone: text("zone").$type<"melee" | "near" | "far">().notNull().default("near"),
+    conditions: jsonb("conditions").$type<string[]>().notNull().default([]),
+    // Nur NSC: Trefferpunkte und Rüstungsklasse
+    hpCurrent: integer("hp_current").notNull().default(0),
+    hpMax: integer("hp_max").notNull().default(0),
+    ac: integer("ac"),
+    // Verdeckte NSC sieht nur die Spielleitung (z. B. ein Hinterhalt)
+    hidden: boolean("hidden").notNull().default(false),
+    defeated: boolean("defeated").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("combatants_encounter_idx").on(t.encounterId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Character = typeof characters.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;

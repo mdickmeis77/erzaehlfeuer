@@ -8,6 +8,7 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getMembership, isUuid } from "@/lib/campaign";
 import { canManageCharacter } from "@/lib/character";
+import { recordCharacterInitiative } from "@/lib/combat";
 import { rollDice, withAdvantage } from "@/lib/dice";
 import { requireScene } from "@/lib/scene";
 import { isGm } from "@/lib/visibility";
@@ -189,6 +190,8 @@ export async function rollCharacterCheck(campaignId: string, characterId: string
   await getDb()
     .insert(schema.posts)
     .values({ sceneId, authorId: m.user.id, characterId: c.id, body: str(fd, "note").slice(0, 500), roll, rollLabel: label, rollHidden: hidden });
+  // Initiative-Wurf im laufenden Kampf direkt eintragen
+  if (str(fd, "check") === "initiative") await recordCharacterInitiative(sceneId, c.id, roll.total);
 
   revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
   return { sentAt: Date.now(), total: roll.total, label };
