@@ -48,8 +48,10 @@ export default function PrivacyPage() {
         <Section title="KI-Funktionen">
           <p>
             Die Spielleitung einer Kampagne kann KI-Funktionen einschalten (Zusammenfassungen, Kampagnen-Gedächtnis, Fragen an das Gedächtnis). Erst dann
-            werden dafür nötige Kampagneninhalte – Szenenbeiträge, Gedächtnis-Einträge und gestellte Fragen – an den KI-Anbieter Anthropic (Anthropic PBC,
-            USA) übertragen und dort verarbeitet. Für Zusammenfassungen und Antworten an Spieler werden nur Inhalte verwendet, die alle Spieler sehen dürfen.
+            werden dafür nötige Kampagneninhalte – Szenenbeiträge, Gedächtnis-Einträge und gestellte Fragen – an den KI-Dienst Mammouth AI SAS
+            (Paris, Frankreich; Verarbeitung im EWR) übertragen. Mammouth leitet sie zur Verarbeitung an das Sprachmodell Claude der Anthropic PBC (USA)
+            weiter. Nach Angaben von Mammouth werden die Inhalte nicht zum Training von Modellen verwendet und beim Modellanbieter höchstens 30 Tage
+            gespeichert. Für Zusammenfassungen und Antworten an Spieler werden nur Inhalte verwendet, die alle Spieler sehen dürfen.
             Ohne eingeschaltete KI-Funktionen werden keine Inhalte übertragen.
           </p>
           <p>[Rechtsgrundlage, Angaben zur Übermittlung in ein Drittland und Speicherdauer beim Anbieter – vor dem öffentlichen Start ergänzen]</p>

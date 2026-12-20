@@ -66,12 +66,12 @@ export default async function MemoryPage({ params }: { params: Promise<{ id: str
               <input type="hidden" name="enable" value="1" />
               <p className="text-muted">
                 Für Zusammenfassungen und das Gedächtnis werden Inhalte dieser Kampagne (Szenenbeiträge, Gedächtnis-Einträge, Fragen) an den
-                KI-Anbieter Anthropic übertragen und dort verarbeitet. Für Spieler-Zusammenfassungen und Fragen von Spielern verwendet die KI nur
+                KI-Dienst Mammouth AI (Paris) übertragen und von dort an das Sprachmodell Claude von Anthropic weitergegeben. Für Spieler-Zusammenfassungen und Fragen von Spielern verwendet die KI nur
                 Spielerwissen – keine SL-Notizen, nichts Geflüstertes, keine verdeckten Würfe.
               </p>
               <label className="check items-start">
                 <input type="checkbox" name="consent" required className="mt-0.5" />
-                <span className="text-sm">Ich habe meine Runde informiert und bin einverstanden, dass Kampagneninhalte dafür an Anthropic gehen.</span>
+                <span className="text-sm">Ich habe meine Runde informiert und bin einverstanden, dass Kampagneninhalte dafür an Mammouth AI und Anthropic gehen.</span>
               </label>
               <button className="btn btn-primary">KI-Funktionen einschalten</button>
             </form>

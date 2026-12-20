@@ -1,15 +1,15 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { and, eq, gte, sql } from "drizzle-orm";
-import type { z } from "zod";
+import { z } from "zod";
 import { getDb, schema } from "@/db";
 
-// Anbindung an Claude (Anthropic). Der API-Schlüssel kommt aus ANTHROPIC_API_KEY (nur auf dem Server).
-// Ohne Schlüssel sind die KI-Funktionen aus. Für die lokale Entwicklung liefert AI_FAKE=1 Beispielantworten.
+// Anbindung an Claude über Mammouth AI (EU-Anbieter, OpenAI-kompatible Schnittstelle).
+// Der API-Schlüssel kommt aus MAMMOUTH_API_KEY (nur auf dem Server). Ohne Schlüssel sind die KI-Funktionen aus.
+// Für die lokale Entwicklung liefert AI_FAKE=1 Beispielantworten.
 
+const API_URL = "https://api.mammouth.ai/v1/chat/completions";
 export const AI_MODEL = "claude-opus-5-5";
-// Preise in US-Dollar je 1 Mio. Token (Stand der API-Dokumentation) – nur für die Kostenübersicht
+// Preise in US-Dollar je 1 Mio. Token (Obergrenzen laut Mammouth) – nur für die Kostenübersicht
 const PRICE_IN = 4;
 const PRICE_OUT = 20;
 
@@ -22,12 +22,10 @@ export const DAILY_LIMITS: Record<"gm" | "player", Record<AiKind, number>> = {
 };
 
 export const aiFake = () => process.env.AI_FAKE === "1";
-export const aiConfigured = () => aiFake() || Boolean(process.env.ANTHROPIC_API_KEY);
+const apiKey = () => process.env.MAMMOUTH_API_KEY?.trim() || "";
+export const aiConfigured = () => aiFake() || Boolean(apiKey());
 
 export class AiError extends Error {}
-
-let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic());
 
 export async function usedToday(campaignId: string, userId: string, kind: AiKind): Promise<number> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -65,38 +63,82 @@ type CallInput<S extends z.ZodType> = {
   fake: () => z.infer<S>;
 };
 
+// Holt das JSON-Objekt aus der Antwort, auch wenn es in einem Codeblock steht oder Text drumherum hat
+export function extractJson(text: string): unknown {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = fenced ? fenced[1] : text;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) return undefined;
+  try {
+    return JSON.parse(body.slice(start, end + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+export function formatInstruction(schemaDef: z.ZodType) {
+  return [
+    "Antwortformat: Gib ausschließlich ein einziges JSON-Objekt zurück, ohne Text davor oder danach und ohne Codeblock.",
+    "Es muss genau diesem JSON-Schema entsprechen:",
+    JSON.stringify(z.toJSONSchema(schemaDef)),
+  ].join("\n");
+}
+
+type ChatResponse = {
+  model?: string;
+  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+};
+
 // Ein strukturierter KI-Aufruf: Antwort als geprüftes Objekt nach dem Zod-Schema. Jeder Aufruf wird protokolliert.
+// Ist die Antwort nicht lesbar, wird einmal mit einem Hinweis nachgefragt.
 export async function callStructured<S extends z.ZodType>(input: CallInput<S>): Promise<z.infer<S>> {
   if (aiFake()) {
     await logRequest(input, 0, 0, "fake");
     return input.fake();
   }
-  if (!process.env.ANTHROPIC_API_KEY) throw new AiError("Die KI ist auf diesem Server noch nicht eingerichtet.");
+  if (!apiKey()) throw new AiError("Die KI ist auf diesem Server noch nicht eingerichtet.");
 
-  let response;
+  const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
+    { role: "system", content: `${input.system}\n\n${formatInstruction(input.schema)}` },
+    { role: "user", content: input.prompt },
+  ];
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const data = await post(messages);
+    await logRequest(input, data.usage?.prompt_tokens ?? 0, data.usage?.completion_tokens ?? 0, data.model ?? AI_MODEL);
+    const choice = data.choices?.[0];
+    if (choice?.finish_reason === "content_filter" || choice?.finish_reason === "refusal") throw new AiError("Die KI hat diese Anfrage abgelehnt.");
+    if (choice?.finish_reason === "length") throw new AiError("Die Antwort der KI war zu lang und wurde abgebrochen.");
+    const text = choice?.message?.content ?? "";
+    const parsed = input.schema.safeParse(extractJson(text));
+    if (parsed.success) return parsed.data;
+    messages.push({ role: "assistant", content: text || "(leer)" }, { role: "user", content: "Das war kein gültiges JSON nach dem Schema. Antworte bitte nur mit dem JSON-Objekt." });
+  }
+  throw new AiError("Die Antwort der KI konnte nicht gelesen werden. Bitte versuch es noch einmal.");
+}
+
+async function post(messages: { role: string; content: string }[]): Promise<ChatResponse> {
+  let res: Response;
   try {
-    response = await getClient().beta.messages.parse({
-      model: AI_MODEL,
-      max_tokens: 16000,
-      // Bei einer Ablehnung durch die Sicherheitsfilter springt automatisch ein passendes anderes Modell ein
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(input.schema) },
-      system: input.system,
-      messages: [{ role: "user", content: input.prompt }],
+    res = await fetch(API_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages }),
+      signal: AbortSignal.timeout(180_000),
     });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) throw new AiError("Der KI-Schlüssel auf dem Server ist ungültig.");
-    if (err instanceof Anthropic.RateLimitError) throw new AiError("Die KI ist gerade ausgelastet. Bitte versuch es gleich noch einmal.");
-    if (err instanceof Anthropic.APIError) throw new AiError(`Die KI hat nicht geantwortet (Fehler ${err.status ?? "unbekannt"}).`);
-    throw err;
+    console.error("KI nicht erreichbar:", err);
+    throw new AiError("Die KI ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.");
   }
-
-  await logRequest(input, response.usage.input_tokens, response.usage.output_tokens, response.model);
-  if (response.stop_reason === "refusal") throw new AiError("Die KI hat diese Anfrage abgelehnt.");
-  if (response.stop_reason === "max_tokens") throw new AiError("Die Antwort der KI war zu lang und wurde abgebrochen.");
-  if (!response.parsed_output) throw new AiError("Die Antwort der KI konnte nicht gelesen werden.");
-  return response.parsed_output as z.infer<S>;
+  if (res.ok) return (await res.json()) as ChatResponse;
+  const detail = (await res.text().catch(() => "")).slice(0, 300);
+  console.error(`KI-Fehler ${res.status}:`, detail);
+  if (res.status === 401 || res.status === 403) throw new AiError("Der KI-Schlüssel auf dem Server ist ungültig.");
+  if (res.status === 402) throw new AiError("Das KI-Guthaben ist aufgebraucht.");
+  if (res.status === 429) throw new AiError("Das KI-Limit ist gerade erreicht (Guthaben oder 3-Stunden-Grenze). Bitte später noch einmal versuchen.");
+  throw new AiError(`Die KI hat nicht geantwortet (Fehler ${res.status}).`);
 }
 
 async function logRequest(input: { kind: AiKind; campaignId: string; userId: string }, inputTokens: number, outputTokens: number, model: string) {

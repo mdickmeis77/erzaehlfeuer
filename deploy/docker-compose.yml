@@ -37,7 +37,7 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: https://erzaehlfeuer.anyh0me.de
       # KI-Funktionen (Schlüssel nur in /opt/erzaehlfeuer/.env; ohne Schlüssel sind sie aus)
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MAMMOUTH_API_KEY: ${MAMMOUTH_API_KEY:-}
     ports:
       # Nur lokal – nach außen über Caddy (erzaehlfeuer.anyh0me.de)
       - "127.0.0.1:3010:3000"
