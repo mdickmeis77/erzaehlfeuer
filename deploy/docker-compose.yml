@@ -1,0 +1,48 @@
+# Erzählfeuer auf dem Server (Docker-VM, /opt/erzaehlfeuer).
+# Aufruf über deploy.sh – die Geheimnisse liegen nur auf dem Server in /opt/erzaehlfeuer/.env:
+#   POSTGRES_PASSWORD=…   ADMIN_EMAILS=…
+name: erzaehlfeuer
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erzaehlfeuer
+      POSTGRES_USER: erzaehlfeuer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+    volumes:
+      # Datenbank als normaler Ordner auf dem Server (PostgreSQL 18 legt darin 18/docker an)
+      - /opt/erzaehlfeuer/pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erzaehlfeuer -d erzaehlfeuer"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Kein Port nach außen: nur die App im selben Netz erreicht die Datenbank
+
+  app:
+    build: ../web
+    image: erzaehlfeuer-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://erzaehlfeuer:${POSTGRES_PASSWORD}@db:5432/erzaehlfeuer
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+    ports:
+      # Nur lokal – nach außen über Caddy (erzaehlfeuer.anyh0me.de)
+      - "127.0.0.1:3010:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/lizenz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.20.6.0/24

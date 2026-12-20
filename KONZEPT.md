@@ -262,9 +262,9 @@ Impressumspflicht für geschäftsmäßige Accounts vor dem ersten Beitrag kläre
 - [ ] KI-Nutzungsgrenze pro Kampagne
 - [ ] Reihenfolge und Prüfung der SRD-Übersetzung
 - [ ] Entwickler- und Rechtsprüfung vor Marktstart einplanen
-- [ ] Serverstandort in der EU bestätigen und externes Backup-Ziel festlegen
-- [ ] SSH-Schlüssel für Claude auf dem Server einrichten
-- [ ] Subdomain für die Plattform festlegen und auf den Server zeigen lassen
+- [ ] Serverstandort in der EU bestätigen und externes Backup-Ziel festlegen (tägliches lokales Backup läuft; Kopie auf die Storage Box fehlt noch)
+- [x] SSH-Zugang für Claude (Schlüssel; Docker-VM über den Proxmox-Host, siehe deploy/README.md)
+- [ ] Subdomain erzaehlfeuer.anyh0me.de: Server und Caddy eingerichtet (2026-12-20), DNS-A-Eintrag auf 95.217.151.61 fehlt noch
 - [ ] Konten „erzaehlfeuer“ anlegen: Instagram und Discord-Server; Namen auf TikTok, Bluesky, YouTube sichern
 - [ ] Impressum für Social Media klären (Impressums-Dienst oder Gewerbeanmeldung), vor dem ersten Beitrag
 - [ ] Budget für ein von Menschen gestaltetes Logo einplanen

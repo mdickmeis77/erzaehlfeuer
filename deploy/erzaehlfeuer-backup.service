@@ -1,0 +1,10 @@
+# Tägliche Datenbanksicherung von Erzählfeuer (ausgelöst von erzaehlfeuer-backup.timer)
+# Installiert unter /etc/systemd/system/
+[Unit]
+Description=Erzählfeuer: Datenbanksicherung
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/erzaehlfeuer/backup.sh
