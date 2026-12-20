@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { characterSummary } from "./character";
+import { loadEncounter, viewEncounter } from "./combat";
 import { computeSheet } from "@/rules/sheet";
 import { audiencePosts, pickStreamScene } from "./streamRules";
 
@@ -34,12 +35,19 @@ export async function loadStream(token: string) {
   const scene = pickStreamScene(scenes, campaign.streamSceneId);
 
   let posts: Awaited<ReturnType<typeof scenePosts>> = [];
-  if (scene) posts = await scenePosts(scene.id);
+  let combat: ReturnType<typeof viewEncounter> | null = null;
+  if (scene) {
+    posts = await scenePosts(scene.id);
+    // Zuschauer sehen den Kampf wie ein Spieler ohne eigenen Charakter: keine verdeckten Gegner, keine genauen Gegner-TP
+    const enc = await loadEncounter(scene.id);
+    combat = enc ? viewEncounter(enc, { gm: false, userId: null }) : null;
+  }
 
   return {
     campaign: { name: campaign.name, recap: campaign.streamRecap },
     scene: scene ? { title: scene.title, mode: scene.mode, description: scene.description } : null,
     posts: posts.slice(-STREAM_POST_LIMIT),
+    combat,
     // Neuester offener Wurf (für die große Einblendung)
     lastRoll: [...posts].reverse().find((p) => p.roll) ?? null,
     party: characters.map((c) => {

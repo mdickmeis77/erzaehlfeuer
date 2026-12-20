@@ -76,13 +76,13 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
     scores[a] = finalScores(build)[a];
     mods[a] = abilityMod(scores[a]);
   }
-  for (const a of ABILITIES) checks[`ability:${a.id}`] = { label: `${a.name}swurf`, dice: withMod("1W20", mods[a.id]) };
+  for (const a of ABILITIES) checks[`ability:${a.id}`] = { label: `Wurf: ${a.name}`, dice: withMod("1W20", mods[a.id]) };
 
   // Rettungswürfe
   const saves = ABILITY_IDS.map((a) => {
     const proficient = cls.saves.includes(a);
     const bonus = mods[a] + (proficient ? pb : 0);
-    checks[`save:${a}`] = { label: `${ABILITIES.find((x) => x.id === a)!.name}srettungswurf`, dice: withMod("1W20", bonus) };
+    checks[`save:${a}`] = { label: `Rettungswurf: ${ABILITIES.find((x) => x.id === a)!.name}`, dice: withMod("1W20", bonus) };
     return { ability: a, bonus, proficient };
   });
 

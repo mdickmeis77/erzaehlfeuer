@@ -123,7 +123,7 @@ Grundsätze:
 - [x] Charakter-Assistent nach SRD 5.2: Kämpfer, Schurke, Kleriker, Magier, Stufe 1–5 (Aufstieg gibt die Spielleitung frei)
 - [ ] Szenen-Threads mit Echtzeit (live) und Benachrichtigungen (async)
 - [ ] Würfel, verknüpft mit dem Charakterbogen
-- [ ] Kampf ohne Karte: Initiative, Trefferpunkte, Zustände
+- [x] Kampf ohne Karte: Initiative, Trefferpunkte, Zustände (Kampfbühne mit Zonen Nahkampf/Nah/Fern, auch im Stream)
 - [ ] Push-Benachrichtigungen (PWA)
 - [ ] KI: Kampagnen-Gedächtnis
 - [ ] KI: Session-Zusammenfassung

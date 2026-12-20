@@ -619,3 +619,164 @@ button.stat:hover,
   .st-flash, .st-post { animation-duration: 0.01s; }
   .st-flash { animation: none; }
 }
+
+/* ---------- Kampfbühne ---------- */
+.cb-stage {
+  border: 1px solid var(--ember);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: linear-gradient(180deg, rgba(238, 138, 60, 0.08), transparent 40%), var(--surface);
+}
+.cb-order {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+.cb-order li {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+  background: var(--bg);
+  white-space: nowrap;
+}
+.cb-order .cb-order-current {
+  border-color: var(--ember);
+  background: var(--ember-soft);
+  color: var(--ember);
+  font-weight: 700;
+}
+.cb-order-init {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cb-zones {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (min-width: 640px) {
+  .cb-zones {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.cb-zone {
+  border: 1px dashed var(--line);
+  border-radius: 0.8rem;
+  padding: 0.6rem;
+  min-height: 6rem;
+}
+.cb-zone-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+.cb-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.6rem;
+}
+.cb-current {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 2px var(--ember-soft);
+}
+.cb-mine .truncate {
+  color: var(--ember);
+}
+.cb-defeated {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.cb-init {
+  font-weight: 700;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kampf im Stream */
+.st-combat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.st-combat-turn {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ember);
+}
+.st-combat-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.st-combat-order li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 16px;
+  background: rgba(27, 20, 18, 0.9);
+}
+.st-combat-order li span {
+  color: var(--muted);
+}
+.st-combat-zones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.st-zone {
+  border: 1px dashed rgba(238, 138, 60, 0.35);
+  border-radius: 12px;
+  padding: 8px;
+  min-height: 80px;
+}
+.st-zone-title {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.st-zone-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: rgba(38, 28, 24, 0.95);
+  transition: border-color 0.3s;
+}
+.st-zone-npc {
+  border-left: 3px solid var(--danger);
+}
+.st-zone-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+.st-zone-hp {
+  font-size: 15px;
+  color: var(--muted);
+}
+.st-zone-cond {
+  width: 100%;
+  font-size: 13px;
+  color: var(--ember);
+}
+.st-co-current {
+  border-color: var(--ember) !important;
+  box-shadow: 0 0 14px rgba(238, 138, 60, 0.45);
+  color: var(--ember);
+}
+.st-co-defeated {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
