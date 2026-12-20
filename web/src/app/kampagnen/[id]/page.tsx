@@ -131,6 +131,13 @@ export default async function CampaignPage({
           )}
 
           {gm && (
+            <Link href={`/kampagnen/${id}/stream`} className="card card-link block">
+              <h2 className="h2 mb-1">Stream-Ansicht</h2>
+              <p className="hint">Overlay für OBS oder Seite für Zuschauer – nur öffentliche Inhalte.</p>
+            </Link>
+          )}
+
+          {gm && (
             <form action={setAbilityMethods.bind(null, id)} className="card space-y-2">
               <h2 className="h2 mb-1">Attributswerte</h2>
               <p className="hint">Welche Wege dürfen Spieler beim Erstellen nutzen?</p>
