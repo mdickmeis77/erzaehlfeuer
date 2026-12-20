@@ -2,6 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { createInvite } from "@/app/actions/campaign";
 import { setAbilityMethods } from "@/app/actions/character";
+import { unlockNextLevel } from "@/app/actions/levelup";
+import { MAX_LEVEL } from "@/rules/classes";
 import { CopyButton } from "@/components/CopyButton";
 import { requireUser } from "@/lib/auth";
 import { listMembers, requireCampaign, ROLE_LABEL } from "@/lib/campaign";
@@ -85,6 +87,7 @@ export default async function CampaignPage({
                       <span className="font-semibold">{c.name}</span>
                       <span className="hint block">{c.summary}</span>
                       <span className="hint block text-xs">{c.ownerId === user.id ? "dein Charakter" : c.ownerName}</span>
+                      {canOpen && c.levelUnlocked > c.level && <span className="badge badge-ember mt-1">Stufe {c.level + 1} freigegeben</span>}
                     </>
                   );
                   return (
@@ -98,6 +101,11 @@ export default async function CampaignPage({
                   );
                 })}
               </ul>
+            )}
+            {gm && characters.some((c) => c.level < MAX_LEVEL && c.levelUnlocked <= c.level) && (
+              <form action={unlockNextLevel.bind(null, id, "alle")} className="mt-3">
+                <button className="btn w-full">Nächste Stufe für alle freigeben</button>
+              </form>
             )}
           </div>
 

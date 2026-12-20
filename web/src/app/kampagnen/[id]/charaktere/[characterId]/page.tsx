@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { deleteCharacter, updateCharacterNotes, updateHitPoints } from "@/app/actions/character";
+import { revokeLevelUnlock, unlockNextLevel } from "@/app/actions/levelup";
+import { MAX_LEVEL } from "@/rules/classes";
 import { CharacterSheet } from "@/components/sheet/CharacterSheet";
 import { ClearDraft } from "@/components/sheet/ClearDraft";
 import { RollProvider } from "@/components/sheet/RollPanel";
@@ -15,10 +17,10 @@ export default async function CharacterPage({
   searchParams,
 }: {
   params: Promise<{ id: string; characterId: string }>;
-  searchParams: Promise<{ neu?: string; loeschen?: string }>;
+  searchParams: Promise<{ neu?: string; loeschen?: string; aufgestiegen?: string; tp?: string; wurf?: string }>;
 }) {
   const { id, characterId } = await params;
-  const { neu, loeschen } = await searchParams;
+  const { neu, loeschen, aufgestiegen, tp, wurf } = await searchParams;
   const user = await requireUser(`/kampagnen/${id}/charaktere/${characterId}`);
   const { campaign, role } = await requireCampaign(id, user.id);
   const viewer = { userId: user.id, role };
@@ -42,6 +44,35 @@ export default async function CharacterPage({
       </div>
 
       {neu && <p className="card mb-4 border-ember">Dein Charakter ist fertig. Tippe auf einen Wert, um in eine Szene zu würfeln.</p>}
+      {aufgestiegen && (
+        <p className="card mb-4 border-ember" role="status">
+          Aufgestiegen auf Stufe {aufgestiegen}! {tp && `+${tp} Trefferpunkte`}
+          {wurf && ` (gewürfelt: ${wurf})`}.
+        </p>
+      )}
+      {character.levelUnlocked > character.level && (
+        <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 border-ember">
+          <p>
+            <span className="font-semibold">Stufe {character.level + 1} ist freigegeben.</span>{" "}
+            <span className="text-muted">Wähle deine neuen Fähigkeiten.</span>
+          </p>
+          <div className="flex gap-2">
+            <Link className="btn btn-primary" href={`/kampagnen/${id}/charaktere/${character.id}/aufstieg`}>
+              Jetzt aufsteigen
+            </Link>
+            {isGm(role) && (
+              <form action={revokeLevelUnlock.bind(null, id, character.id)}>
+                <button className="btn btn-quiet">Freigabe zurücknehmen</button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+      {isGm(role) && character.levelUnlocked <= character.level && character.level < MAX_LEVEL && (
+        <form action={unlockNextLevel.bind(null, id, character.id)} className="mb-4">
+          <button className="btn">Stufe {character.level + 1} freigeben</button>
+        </form>
+      )}
 
       <RollProvider campaignId={id} characterId={character.id} characterName={character.name} scenes={scenes} isGm={isGm(role)}>
         {/* Trefferpunkte */}

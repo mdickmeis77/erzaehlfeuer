@@ -28,6 +28,7 @@ export async function listCharacters(campaignId: string) {
       ownerId: schema.characters.ownerId,
       ownerName: schema.users.displayName,
       level: schema.characters.level,
+      levelUnlocked: schema.characters.levelUnlocked,
       build: schema.characters.build,
     })
     .from(schema.characters)

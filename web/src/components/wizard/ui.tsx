@@ -106,7 +106,8 @@ export function SpellPicker({ ids, selected, max, onChange }: { ids: string[]; s
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold">{sp.name}</span>
                   <span className="hint text-xs">
-                    {sp.castingTime} · {sp.range}
+                    {sp.level > 0 ? `${sp.level}. Grad · ` : ""}
+                    {sp.school} · {sp.castingTime} · {sp.range}
                     {sp.concentration ? " · Konzentration" : ""}
                     {sp.ritual ? " · Ritual" : ""}
                   </span>

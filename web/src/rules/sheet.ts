@@ -1,6 +1,6 @@
 import { BACKGROUND_BY_ID } from "./backgrounds";
-import { type CharacterBuild, type CasterAbility, proficientSkills } from "./build";
-import { CLASS_BY_ID, DIVINE_ORDERS } from "./classes";
+import { type CharacterBuild, type CasterAbility, alwaysPreparedSpells, finalScores, proficientSkills } from "./build";
+import { CLASS_BY_ID, DIVINE_ORDERS, atLevel, secondWindUses, sneakAttackDice } from "./classes";
 import { ABILITIES, ABILITY_IDS, ABILITY_SHORT, GAMING_SETS, LANGUAGE_NAME, SKILLS, abilityMod, proficiencyBonus, signed } from "./core";
 import { ARMOR_BY_ID, ARMOR_CATEGORY_NAME, MASTERIES, WEAPON_BY_ID, weaponAbility, type Item, type Weapon } from "./equipment";
 import { FEAT_BY_ID } from "./feats";
@@ -13,13 +13,13 @@ import type { AbilityId, SkillId, Spell } from "./types";
 
 export type Check = { label: string; dice: string };
 
-export type SheetSpell = Spell & { checks: { attack?: string; damage?: string; healing?: string } };
+export type SheetSpell = Spell & { checks: { attack?: string; damage?: string; healing?: string }; always?: boolean };
 export type SpellGroup = {
   source: string;
   ability: AbilityId;
   saveDc: number;
   attackBonus: number;
-  slots?: number;
+  slots?: number[]; // Zauberplätze je Grad
   note?: string;
   cantrips: SheetSpell[];
   spells: SheetSpell[];
@@ -46,6 +46,8 @@ export type Sheet = {
   darkvision?: number;
   passivePerception: number;
   attacks: { key: string; name: string; toHit: number; damage: string; damageType: string; notes: string[] }[];
+  attackNotes: string[];
+  subclassName?: string;
   spellGroups: SpellGroup[];
   features: { name: string; summary: string; source: string; check?: string }[];
   proficiencies: { armor: string[]; weapons: string[]; tools: string[]; languages: string[] };
@@ -71,7 +73,7 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
   const scores = {} as Record<AbilityId, number>;
   const mods = {} as Record<AbilityId, number>;
   for (const a of ABILITY_IDS) {
-    scores[a] = (build.baseScores[a] ?? 10) + (build.backgroundBonus[a] ?? 0);
+    scores[a] = finalScores(build)[a];
     mods[a] = abilityMod(scores[a]);
   }
   for (const a of ABILITIES) checks[`ability:${a.id}`] = { label: `${a.name}swurf`, dice: withMod("1W20", mods[a.id]) };
@@ -89,7 +91,7 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
   const thaumaturge = cls.id === "cleric" && build.divineOrder === "thaumaturge";
   const skills = SKILLS.map((s) => {
     const proficient = prof.has(s.id);
-    const expertise = build.expertise.includes(s.id);
+    const expertise = build.expertise.includes(s.id) || (cls.id === "wizard" && level >= 2 && build.scholarSkill === s.id);
     let bonus = mods[s.ability] + (expertise ? 2 * pb : proficient ? pb : 0);
     if (thaumaturge && (s.id === "arcana" || s.id === "religion")) bonus += Math.max(1, mods.wis);
     checks[`skill:${s.id}`] = { label: s.name, dice: withMod("1W20", bonus) };
@@ -98,7 +100,9 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
   const perception = skills.find((s) => s.id === "perception")!;
 
   // Trefferpunkte
-  const hpMax = Math.max(1, cls.hitDie + mods.con + (level - 1) * (cls.hitDie / 2 + 1 + mods.con) + (species.hpPerLevel ?? 0) * level);
+  // Stufe 1: voller Trefferwürfel; danach das gespeicherte Ergebnis je Stufe. KO zählt rückwirkend für jede Stufe, mindestens 1 pro Stufe.
+  const gains = (build.hpGains ?? []).slice(0, level - 1);
+  const hpMax = Math.max(1, cls.hitDie + mods.con) + gains.reduce((sum, g) => sum + Math.max(1, g + mods.con), 0) + (species.hpPerLevel ?? 0) * level;
 
   // Ausrüstung
   const classEq = cls.equipment.find((o) => o.id === build.classEquipment);
@@ -174,12 +178,20 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
   // Waffenloser Schlag
   attacks.push({ key: "unarmed", name: "Waffenloser Schlag", toHit: mods.str + pb, damage: String(Math.max(1, 1 + mods.str)), damageType: "Wucht", notes: [] });
   checks["attack:unarmed"] = { label: "Angriff: Waffenloser Schlag", dice: withMod("1W20", mods.str + pb) };
+  const attackNotes: string[] = [];
+  if (cls.id === "fighter" && level >= 5) attackNotes.push("Zusätzlicher Angriff: zwei Angriffe pro Angriffsaktion.");
+  if (cls.id === "fighter" && level >= 3) attackNotes.push("Kritischer Treffer schon bei 19 oder 20.");
+  if (cls.id === "rogue") attackNotes.push(`Hinterhältiger Angriff: +${sneakAttackDice(level)}W6 einmal pro Zug.`);
+
+  // Zaubertricks werden ab Stufe 5 stärker: doppelte Schadenswürfel
+  const scaleCantrip = (dice: string) => (level >= 5 ? dice.replace(/^(\d+)W/, (_, n) => `${Number(n) * 2}W`) : dice);
 
   // Zauber
   const spellGroups: SpellGroup[] = [];
-  const makeGroup = (source: string, ability: AbilityId, cantripIds: string[], spellIds: string[], extra: Partial<SpellGroup> = {}) => {
+  const makeGroup = (source: string, ability: AbilityId, cantripIds: string[], spellIds: string[], extraIn: Partial<SpellGroup> & { alwaysIds?: string[] } = {}) => {
+    const { alwaysIds, ...extra } = extraIn;
     const attackBonus = pb + mods[ability];
-    const toSheetSpell = (id: string): SheetSpell | null => {
+    const toSheetSpell = (id: string, always = false): SheetSpell | null => {
       const sp = SPELL_BY_ID[id];
       if (!sp) return null;
       const keyBase = `${source}:${sp.id}`;
@@ -190,29 +202,31 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
       }
       if (sp.damage) {
         c.damage = `spell-damage:${keyBase}`;
-        checks[c.damage] = { label: `Schaden: ${sp.name}`, dice: sp.damage };
+        const withSpellMod = (d: string) => d.replace("+MOD", mods[ability] >= 0 ? `+${mods[ability]}` : `${mods[ability]}`);
+        checks[c.damage] = { label: `Schaden: ${sp.name}`, dice: withSpellMod(sp.level === 0 ? scaleCantrip(sp.damage) : sp.damage) };
       }
       if (sp.healing) {
         c.healing = `spell-heal:${keyBase}`;
         const dice = sp.healing.replace("+MOD", mods[ability] >= 0 ? `+${mods[ability]}` : `${mods[ability]}`);
         checks[c.healing] = { label: `Heilung: ${sp.name}`, dice };
       }
-      return { ...sp, checks: c };
+      return { ...sp, damage: sp.damage && sp.level === 0 ? scaleCantrip(sp.damage) : sp.damage, checks: c, always };
     };
     spellGroups.push({
       source,
       ability,
       saveDc: 8 + pb + mods[ability],
       attackBonus,
-      cantrips: cantripIds.map(toSheetSpell).filter(Boolean) as SheetSpell[],
-      spells: spellIds.map(toSheetSpell).filter(Boolean) as SheetSpell[],
+      cantrips: cantripIds.map((id) => toSheetSpell(id)).filter(Boolean) as SheetSpell[],
+      spells: [...spellIds.map((id) => toSheetSpell(id)), ...(alwaysIds ?? []).map((id) => toSheetSpell(id, true))].filter(Boolean) as SheetSpell[],
       ...extra,
     });
   };
   if (cls.spellcasting) {
     const sc = cls.spellcasting;
     makeGroup(cls.name, sc.ability, build.cantrips, build.prepared, {
-      slots: sc.slots,
+      slots: atLevel(sc.slots, level),
+      alwaysIds: alwaysPreparedSpells(build, level),
       note: sc.spellbook
         ? `Zauberbuch: ${build.spellbook.map((id) => SPELL_BY_ID[id]?.name ?? id).join(", ")}`
         : undefined,
@@ -237,17 +251,27 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
   if (option && species.option) features.push({ name: `${species.option.label}: ${option.name}`, summary: option.summary, source: species.name });
   if (species.breathWeapon) {
     const dc = 8 + mods.con + pb;
-    checks["feature:breath"] = { label: `Odemwaffe (GE-Rettungswurf SG ${dc})`, dice: "1W10" };
+    checks["feature:breath"] = { label: `Odemwaffe (GE-Rettungswurf SG ${dc})`, dice: level >= 5 ? "2W10" : "1W10" };
     features.push({ name: "Odemwaffe – Schaden", summary: `GE-Rettungswurf gegen SG ${dc}, ${pb}-mal pro langer Rast.`, source: species.name, check: "feature:breath" });
   }
-  for (const f of cls.features) {
-    const entry: Sheet["features"][number] = { name: f.name, summary: f.summary, source: cls.name };
+  const classFeatures = [...cls.features, ...(level >= 3 ? cls.subclass.features.map((f) => ({ ...f, sub: true })) : [])].filter((f) => f.level <= level);
+  for (const f of classFeatures) {
+    const entry: Sheet["features"][number] = { name: f.name, summary: f.summary, source: "sub" in f ? cls.subclass.name : f.level > 1 ? `${cls.name} ${f.level}` : cls.name };
+    if (f.name === "Durchatmen") entry.summary += ` Anwendungen: ${secondWindUses(level)}.`;
+    if (f.name === "Attributswerterhöhung" && build.asi) {
+      entry.summary = `Gewählt: ${Object.entries(build.asi).filter(([, v]) => v).map(([a, v]) => `${ABILITIES.find((x) => x.id === a)?.name} +${v}`).join(", ")}.`;
+    }
+    if (f.name === "Gelehrter" && build.scholarSkill) entry.summary += ` Gewählt: ${SKILLS.find((x) => x.id === build.scholarSkill)?.name}.`;
+    if (f.name === "Göttlicher Funke") {
+      checks["feature:divine-spark"] = { label: "Göttlicher Funke", dice: withMod("1W8", mods.wis) };
+      entry.check = "feature:divine-spark";
+    }
     if (cls.id === "fighter" && f.name === "Durchatmen") {
       checks["feature:second-wind"] = { label: "Durchatmen (Heilung)", dice: `1W10+${level}` };
       entry.check = "feature:second-wind";
     }
     if (cls.id === "rogue" && f.name === "Hinterhältiger Angriff") {
-      checks["feature:sneak-attack"] = { label: "Hinterhältiger Angriff", dice: "1W6" };
+      checks["feature:sneak-attack"] = { label: "Hinterhältiger Angriff", dice: `${sneakAttackDice(level)}W6` };
       entry.check = "feature:sneak-attack";
     }
     if (f.name === "Waffenmeisterschaft" && build.weaponMasteries.length) {
@@ -297,6 +321,8 @@ export function computeSheet(build: CharacterBuild, level = 1): Sheet {
     darkvision: option?.darkvision ?? species.darkvision,
     passivePerception: 10 + perception.bonus,
     attacks,
+    attackNotes,
+    subclassName: level >= 3 ? cls.subclass.name : undefined,
     spellGroups,
     features,
     proficiencies: {

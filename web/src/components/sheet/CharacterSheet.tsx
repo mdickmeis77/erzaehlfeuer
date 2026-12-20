@@ -110,18 +110,25 @@ export function CharacterSheet({ sheet }: { sheet: Sheet }) {
                 </li>
               ))}
             </ul>
+            {sheet.attackNotes.length > 0 && (
+              <ul className="hint mt-3 list-disc space-y-1 pl-5">
+                {sheet.attackNotes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            )}
           </Card>
 
           {sheet.spellGroups.map((g) => (
             <Card key={g.source} title={`Zauber: ${g.source}`}>
               <p className="hint">
                 {ABILITY_SHORT[g.ability]} · Zauber-SG {g.saveDc} · Zauberangriff {signed(g.attackBonus)}
-                {g.slots ? ` · ${g.slots} Zauberplätze 1. Grad` : ""}
+                {g.slots?.length ? ` · Zauberplätze: ${g.slots.map((n, i) => `${n}× ${i + 1}. Grad`).join(", ")}` : ""}
               </p>
               {g.note && <p className="hint mt-1">{g.note}</p>}
               {[
                 ["Zaubertricks", g.cantrips],
-                ["Vorbereitet (1. Grad)", g.spells],
+                ["Vorbereitete Zauber", g.spells],
               ].map(([title, list]) =>
                 (list as typeof g.spells).length > 0 ? (
                   <div key={title as string} className="mt-3">
@@ -134,6 +141,8 @@ export function CharacterSheet({ sheet }: { sheet: Sheet }) {
                               <span className="flex-1 font-semibold">{sp.name}</span>
                               {sp.concentration && <span className="badge">K</span>}
                               {sp.ritual && <span className="badge">R</span>}
+                              {sp.level > 0 && <span className="badge">{sp.level}. Grad</span>}
+                              {sp.always && <span className="badge badge-ember">immer vorbereitet</span>}
                             </summary>
                             <p className="hint mt-1 text-xs">
                               {sp.castingTime} · {sp.range} · {sp.duration}

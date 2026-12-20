@@ -2,6 +2,7 @@
 // Die Zusammenfassungen sind eigene Kurzbeschreibungen, keine Regeltexte.
 // Entfernungen: 1,5 m pro 5 Fuß.
 
+import { SPELLS_HIGH } from "./spells-high";
 import type { Spell } from "./types";
 
 export const SPELLS: Spell[] = [
@@ -778,4 +779,6 @@ export const SPELLS: Spell[] = [
   },
 ];
 
-export const SPELL_BY_ID: Record<string, Spell> = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
+// Alle Zauber bis zum 3. Grad (Zauber des 2. und 3. Grades in spells-high.ts)
+export const ALL_SPELLS: Spell[] = [...SPELLS, ...SPELLS_HIGH];
+export const SPELL_BY_ID: Record<string, Spell> = Object.fromEntries(ALL_SPELLS.map((s) => [s.id, s]));

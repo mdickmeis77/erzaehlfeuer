@@ -1,0 +1,1 @@
+ALTER TABLE "characters" ADD COLUMN "level_unlocked" integer DEFAULT 1 NOT NULL;
