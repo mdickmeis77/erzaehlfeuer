@@ -1,0 +1,5 @@
+# Skripte und Konfiguration für den Linux-Server immer mit LF-Zeilenenden
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.mjs text eol=lf

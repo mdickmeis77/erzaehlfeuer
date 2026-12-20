@@ -1,0 +1,10 @@
+# Startet die Datenbanksicherung jeden Tag um 03:30 (nachgeholt, falls der Server zu der Zeit aus war)
+[Unit]
+Description=Erzählfeuer: tägliche Datenbanksicherung
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
