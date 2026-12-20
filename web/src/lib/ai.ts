@@ -22,7 +22,8 @@ export const DAILY_LIMITS: Record<"gm" | "player", Record<AiKind, number>> = {
 };
 
 export const aiFake = () => process.env.AI_FAKE === "1";
-const apiKey = () => process.env.MAMMOUTH_API_KEY?.trim() || "";
+// Leerzeichen und Steuerzeichen (z. B. ein Windows-Zeilenende) gehören nie zum Schlüssel
+const apiKey = () => (process.env.MAMMOUTH_API_KEY ?? "").replace(/[\s\u0000-\u001f\u007f]/g, "");
 export const aiConfigured = () => aiFake() || Boolean(apiKey());
 
 export class AiError extends Error {}
@@ -129,7 +130,9 @@ async function post(messages: { role: string; content: string }[]): Promise<Chat
       signal: AbortSignal.timeout(180_000),
     });
   } catch (err) {
-    console.error("KI nicht erreichbar:", err);
+    // Nur Fehlerart protokollieren – die Meldung kann den Anfragekopf mit dem Schlüssel enthalten
+    const e = err as { name?: string; cause?: { code?: string } };
+    console.error("KI nicht erreichbar:", e?.name ?? "Fehler", e?.cause?.code ?? "");
     throw new AiError("Die KI ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.");
   }
   if (res.ok) return (await res.json()) as ChatResponse;
