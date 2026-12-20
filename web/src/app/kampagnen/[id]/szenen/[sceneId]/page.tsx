@@ -2,6 +2,8 @@ import Link from "next/link";
 import { startCombat } from "@/app/actions/combat";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { CombatStage } from "@/components/combat/CombatStage";
+import { SceneSummary } from "@/components/ai/SceneSummary";
+import { getSummary } from "@/lib/aiData";
 import { Composer } from "@/components/Composer";
 import { PostItem } from "@/components/PostItem";
 import { QuickChecks } from "@/components/sheet/QuickChecks";
@@ -22,12 +24,13 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
   const scene = await requireScene(id, sceneId, viewer);
   const gm = isGm(role);
 
-  const [posts, members, participants, characters, encounter] = await Promise.all([
+  const [posts, members, participants, characters, encounter, summary] = await Promise.all([
     listVisiblePosts(sceneId, viewer),
     listMembers(id),
     scene.visibility === "restricted" ? listSceneParticipants(sceneId) : Promise.resolve([]),
     listOwnCharacters(id, user.id),
     loadEncounter(sceneId),
+    getSummary(sceneId),
   ]);
   const combat = encounter ? viewEncounter(encounter, { gm, userId: user.id }) : null;
 
@@ -52,6 +55,7 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
         <p className="hint mb-2">Sichtbar für: Spielleitung{participants.length > 0 && `, ${participants.map((p) => p.displayName).join(", ")}`}</p>
       )}
       {scene.description && <p className="post post-gm mt-3 whitespace-pre-line">{scene.description}</p>}
+      <SceneSummary campaignId={id} sceneId={sceneId} summary={summary} gm={gm} aiEnabled={campaign.aiEnabled} />
 
       <section className="mt-5 space-y-3" aria-label="Verlauf der Szene">
         {posts.length === 0 ? (

@@ -73,6 +73,10 @@ export default async function CampaignPage({
         </section>
 
         <aside className="space-y-4">
+          <Link href={`/kampagnen/${id}/gedaechtnis`} className="card card-link block">
+            <h2 className="h2 mb-1">Gedächtnis</h2>
+            <p className="hint">Personen, Orte, offene Fäden und „Was bisher geschah“{campaign.aiEnabled ? " – mit KI-Hilfe" : ""}.</p>
+          </Link>
           <PushToggle publicKey={vapidPublicKey()} />
           <div className="card">
             <div className="mb-3 flex items-center justify-between gap-2">
