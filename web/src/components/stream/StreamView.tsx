@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { describeRoll } from "@/lib/dice";
 import type { StreamData, StreamPost } from "@/lib/stream";
 import { ROLL_FLASH_MS, rollHighlight } from "@/lib/streamRules";
@@ -119,9 +120,12 @@ export function StreamView({ data, layout, now }: { data: StreamData; layout: St
   if (layout === "overlay") {
     return (
       <div className="st-overlay">
-        <header className="st-panel st-ov-title">
-          <p className="st-eyebrow">Erzählfeuer · {campaign.name}</p>
-          <h1 className="st-title">{scene?.title ?? "Gleich geht es los"}</h1>
+        <header className="st-panel st-ov-title st-brand">
+          <Image src="/logo-wappen.jpg" alt="" width={96} height={96} className="st-logo" unoptimized priority />
+          <div>
+            <p className="st-eyebrow">Erzählfeuer · {campaign.name}</p>
+            <h1 className="st-title">{scene?.title ?? "Gleich geht es los"}</h1>
+          </div>
         </header>
         <section className="st-ov-posts">
           {combat ? (
@@ -153,11 +157,14 @@ export function StreamView({ data, layout, now }: { data: StreamData; layout: St
 
   return (
     <div className="st-page">
-      <header className="st-page-head">
-        <p className="st-eyebrow">Erzählfeuer · {campaign.name}</p>
-        <h1 className="st-title">{scene?.title ?? "Gleich geht es los"}</h1>
-        {scene?.description && <p className="st-scene-desc">{scene.description}</p>}
+      <header className="st-page-head st-brand">
+        <Image src="/logo-wappen.jpg" alt="" width={120} height={120} className="st-logo" unoptimized priority />
+        <div>
+          <p className="st-eyebrow">Erzählfeuer · {campaign.name}</p>
+          <h1 className="st-title">{scene?.title ?? "Gleich geht es los"}</h1>
+        </div>
       </header>
+      {scene?.description && <p className="st-scene-desc mb-8">{scene.description}</p>}
       <div className="st-page-grid">
         <section>
           {campaign.recap && (
