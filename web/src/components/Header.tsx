@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 export async function Header() {
   const user = await getCurrentUser();
   return (
-    <header className="border-b border-line">
+    <header data-site-header className="border-b border-line">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 font-serif text-xl">
           <span aria-hidden className="text-ember">🔥</span>

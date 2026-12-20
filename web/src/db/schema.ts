@@ -49,6 +49,10 @@ export const campaigns = pgTable("campaigns", {
   description: text("description").notNull().default(""),
   // Erlaubte Wege, Attributswerte zu bestimmen (legt die Spielleitung fest)
   abilityMethods: jsonb("ability_methods").$type<AbilityMethod[]>().notNull().default(["standard", "pointbuy", "roll"]),
+  // Stream-Ansicht: geheimer Link ohne Anmeldung (null = aus), angezeigte Szene (null = automatisch), Zusammenfassung der SL
+  streamToken: text("stream_token").unique(),
+  streamSceneId: uuid("stream_scene_id"),
+  streamRecap: text("stream_recap").notNull().default(""),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id),
