@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AutoRefresh } from "@/components/AutoRefresh";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { StreamView, type StreamLayout } from "@/components/stream/StreamView";
 import { loadStream } from "@/lib/stream";
 
@@ -18,7 +18,8 @@ export default async function StreamPage({ params, searchParams }: { params: Pro
     <>
       {/* Kopf- und Fußzeile der App gehören nicht in den Stream; das Overlay braucht einen durchsichtigen Hintergrund */}
       <style>{`[data-site-header],[data-site-footer]{display:none!important}${layout === "overlay" ? "html,body{background:transparent!important}" : ""}`}</style>
-      <AutoRefresh intervalMs={3000} />
+      {/* OBS: bei Ausfall der Live-Verbindung alle 10 s nachladen */}
+      <LiveRefresh streamToken={token} fallbackMs={10_000} />
       <StreamView data={data} layout={layout} now={Date.now()} />
     </>
   );

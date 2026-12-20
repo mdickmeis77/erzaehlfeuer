@@ -2,6 +2,8 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { notifyLevelUnlocked } from "@/lib/notify";
+import { publishCampaign } from "@/lib/realtime";
 import { redirect } from "next/navigation";
 import { and, eq, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -39,6 +41,8 @@ export async function unlockNextLevel(campaignId: string, characterId: string) {
   for (const r of rows) {
     await db.update(schema.characters).set({ levelUnlocked: r.level + 1 }).where(eq(schema.characters.id, r.id));
   }
+  void notifyLevelUnlocked(campaignId, rows.map((r) => r.id));
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}`);
   if (characterId !== "alle") revalidatePath(sheetPath(campaignId, characterId));
 }
@@ -50,6 +54,7 @@ export async function revokeLevelUnlock(campaignId: string, characterId: string)
   const [c] = await db.select({ level: schema.characters.level }).from(schema.characters).where(and(eq(schema.characters.id, characterId), eq(schema.characters.campaignId, campaignId)));
   if (!c) return;
   await db.update(schema.characters).set({ levelUnlocked: c.level }).where(eq(schema.characters.id, characterId));
+  publishCampaign(campaignId);
   revalidatePath(sheetPath(campaignId, characterId));
 }
 
@@ -124,6 +129,7 @@ export async function levelUp(campaignId: string, characterId: string, _: LevelU
     .set({ level: next, build, hpCurrent: Math.max(0, c.hpCurrent + (after - before)), updatedAt: new Date() })
     .where(eq(schema.characters.id, c.id));
 
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}`);
   redirect(`${sheetPath(campaignId, c.id)}?aufgestiegen=${next}&tp=${after - before}${raw.hpMethod === "roll" ? `&wurf=${gain}` : ""}`);
 }

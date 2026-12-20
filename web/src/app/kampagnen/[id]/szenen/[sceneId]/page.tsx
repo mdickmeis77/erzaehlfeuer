@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { startCombat } from "@/app/actions/combat";
-import { AutoRefresh } from "@/components/AutoRefresh";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { CombatStage } from "@/components/combat/CombatStage";
 import { Composer } from "@/components/Composer";
 import { PostItem } from "@/components/PostItem";
@@ -41,7 +41,7 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
 
   return (
     <main className="page max-w-3xl pb-40">
-      <AutoRefresh intervalMs={scene.mode === "live" || combat ? 4000 : 30000} />
+      <LiveRefresh campaignId={id} />
       <Link href={`/kampagnen/${id}`} className="hint">← {campaign.name}</Link>
       <div className="mt-2 mb-1 flex flex-wrap items-center gap-2">
         <h1 className="h1 mb-0">{scene.title}</h1>

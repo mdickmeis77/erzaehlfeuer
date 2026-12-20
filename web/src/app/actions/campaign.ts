@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { publishCampaign } from "@/lib/realtime";
 import { getMembership } from "@/lib/campaign";
 import { isGm } from "@/lib/visibility";
 
@@ -53,5 +54,6 @@ export async function acceptInvite(token: string) {
     .values({ campaignId: invite.campaignId, userId: user.id, role: invite.role })
     .onConflictDoNothing();
 
+  publishCampaign(invite.campaignId);
   redirect(`/kampagnen/${invite.campaignId}`);
 }

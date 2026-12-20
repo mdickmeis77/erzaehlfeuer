@@ -4,6 +4,7 @@ import { revokeLevelUnlock, unlockNextLevel } from "@/app/actions/levelup";
 import { MAX_LEVEL } from "@/rules/classes";
 import { CharacterSheet } from "@/components/sheet/CharacterSheet";
 import { ClearDraft } from "@/components/sheet/ClearDraft";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { RollProvider } from "@/components/sheet/RollPanel";
 import { requireUser } from "@/lib/auth";
 import { requireCampaign } from "@/lib/campaign";
@@ -31,6 +32,7 @@ export default async function CharacterPage({
 
   return (
     <main className="page max-w-4xl pb-40">
+      <LiveRefresh campaignId={id} />
       {neu && <ClearDraft campaignId={id} />}
       <Link href={`/kampagnen/${id}`} className="hint">
         ← {campaign.name}

@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { publishCampaign } from "@/lib/realtime";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -19,12 +20,14 @@ const page = (campaignId: string) => `/kampagnen/${campaignId}/stream`;
 export async function renewStreamLink(campaignId: string) {
   await requireGm(campaignId);
   await getDb().update(schema.campaigns).set({ streamToken: randomBytes(24).toString("base64url") }).where(eq(schema.campaigns.id, campaignId));
+  publishCampaign(campaignId);
   revalidatePath(page(campaignId));
 }
 
 export async function disableStream(campaignId: string) {
   await requireGm(campaignId);
   await getDb().update(schema.campaigns).set({ streamToken: null }).where(eq(schema.campaigns.id, campaignId));
+  publishCampaign(campaignId);
   revalidatePath(page(campaignId));
 }
 
@@ -43,5 +46,6 @@ export async function saveStreamSettings(campaignId: string, fd: FormData) {
     streamSceneId = scene?.id ?? null;
   }
   await db.update(schema.campaigns).set({ streamRecap: recap, streamSceneId }).where(eq(schema.campaigns.id, campaignId));
+  publishCampaign(campaignId);
   revalidatePath(page(campaignId));
 }

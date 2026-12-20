@@ -5,6 +5,9 @@ import { setAbilityMethods } from "@/app/actions/character";
 import { unlockNextLevel } from "@/app/actions/levelup";
 import { MAX_LEVEL } from "@/rules/classes";
 import { CopyButton } from "@/components/CopyButton";
+import { LiveRefresh } from "@/components/LiveRefresh";
+import { PushToggle } from "@/components/PushToggle";
+import { vapidPublicKey } from "@/lib/push";
 import { requireUser } from "@/lib/auth";
 import { listMembers, requireCampaign, ROLE_LABEL } from "@/lib/campaign";
 import { listCharacters } from "@/lib/character";
@@ -36,6 +39,7 @@ export default async function CampaignPage({
 
   return (
     <main className="page">
+      <LiveRefresh campaignId={id} />
       <p className="eyebrow">{ROLE_LABEL[role]}</p>
       <h1 className="h1 mb-2">{campaign.name}</h1>
       {campaign.description && <p className="mb-6 max-w-2xl text-muted whitespace-pre-line">{campaign.description}</p>}
@@ -69,6 +73,7 @@ export default async function CampaignPage({
         </section>
 
         <aside className="space-y-4">
+          <PushToggle publicKey={vapidPublicKey()} />
           <div className="card">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="h2 mb-0">Charaktere</h2>

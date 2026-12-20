@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { listCampaignsForUser, ROLE_LABEL } from "@/lib/campaign";
+import { PushToggle } from "@/components/PushToggle";
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { vapidPublicKey } from "@/lib/push";
 
 export default async function Home() {
   const user = await getCurrentUser();
@@ -37,6 +39,9 @@ export default async function Home() {
           ))}
         </ul>
       )}
+      <div className="mt-6 max-w-md">
+        <PushToggle publicKey={vapidPublicKey()} />
+      </div>
     </main>
   );
 }
