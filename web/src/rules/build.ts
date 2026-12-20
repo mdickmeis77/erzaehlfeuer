@@ -1,5 +1,14 @@
 import { BACKGROUND_BY_ID } from "./backgrounds";
-import { CLASS_BY_ID, DIVINE_ORDERS, type DivineOrder } from "./classes";
+import {
+  CLASS_BY_ID,
+  DIVINE_ORDERS,
+  MAX_LEVEL,
+  SCHOLAR_SKILLS,
+  atLevel,
+  evokerBonusSpells,
+  maxSpellLevel,
+  type DivineOrder,
+} from "./classes";
 import {
   ABILITY_IDS,
   ABILITY_NAME,
@@ -19,7 +28,7 @@ import { SPECIES_BY_ID } from "./species";
 import { SPELL_BY_ID } from "./spells";
 import type { AbilityId, ClassId, SkillId, SpellList } from "./types";
 
-// Alle Entscheidungen eines Charakters auf Stufe 1. Gespeichert wird nur diese Auswahl;
+// Alle Entscheidungen eines Charakters. Gespeichert wird nur diese Auswahl;
 // alle Werte des Charakterbogens werden daraus berechnet (src/rules/sheet.ts).
 
 export type CasterAbility = "int" | "wis" | "cha";
@@ -63,9 +72,19 @@ export type CharacterBuild = {
 
   classEquipment: string;
   backgroundEquipment: string;
+
+  // ---- Stufenaufstieg ----
+  // Trefferwürfel-Ergebnis je Stufe ab Stufe 2 (ohne KO-Modifikator): Index 0 = Stufe 2
+  hpGains?: number[];
+  // Attributswerterhöhung auf Stufe 4: +2 auf ein Attribut oder +1 auf zwei
+  asi?: Partial<Record<AbilityId, number>>;
+  // Magier Stufe 2 (Gelehrter): Expertise in einer dieser Fertigkeiten
+  scholarSkill?: SkillId;
 };
 
 export const STEPS = ["Spezies", "Klasse", "Hintergrund", "Werte", "Ausrüstung", "Abschluss"] as const;
+// Prüfmeldungen, die nur den Stufenaufstieg betreffen
+export const LEVEL_UP_STEP = 9;
 
 export function emptyBuild(method: AbilityMethod = "standard"): CharacterBuild {
   return {
@@ -116,11 +135,25 @@ export function proficientSkills(build: CharacterBuild): SkillId[] {
   return [...new Set([...s.background, ...s.class, ...s.species, ...s.feat])];
 }
 
-function spellsOf(list: SpellList, level: 0 | 1) {
+// Zauber einer Liste mit einem bestimmten Grad (oder Gradbereich)
+export function spellsOf(list: SpellList, minLevel: number, maxLevel = minLevel) {
   return (id: string) => {
     const sp = SPELL_BY_ID[id];
-    return Boolean(sp && sp.level === level && sp.lists.includes(list));
+    return Boolean(sp && sp.level >= minLevel && sp.level <= maxLevel && sp.lists.includes(list));
   };
+}
+
+// Immer vorbereitete Zauber der Unterklasse bis zu dieser Stufe
+export function alwaysPreparedSpells(build: CharacterBuild, level: number): string[] {
+  const cls = build.class ? CLASS_BY_ID[build.class] : undefined;
+  return (cls?.subclass.alwaysPrepared ?? []).filter((g) => g.level <= level).flatMap((g) => g.spells);
+}
+
+// Endwerte der Attribute (Grundwert + Hintergrund + Erhöhung auf Stufe 4)
+export function finalScores(build: CharacterBuild): Record<AbilityId, number> {
+  const out = {} as Record<AbilityId, number>;
+  for (const a of ABILITY_IDS) out[a] = (build.baseScores[a] ?? 10) + (build.backgroundBonus[a] ?? 0) + (build.asi?.[a] ?? 0);
+  return out;
 }
 
 function checkFeat(choice: FeatChoice | undefined, step: number, label: string, fixedList: SpellList | undefined, issues: BuildIssue[], taken: Set<SkillId>) {
@@ -153,14 +186,20 @@ function checkFeat(choice: FeatChoice | undefined, step: number, label: string, 
   }
 }
 
-export type ValidateOptions = { allowedMethods?: AbilityMethod[]; rolledValues?: number[] | null };
+export type ValidateOptions = { allowedMethods?: AbilityMethod[]; rolledValues?: number[] | null; level?: number };
 
 export function validateBuild(build: CharacterBuild, opts: ValidateOptions = {}): BuildIssue[] {
   const issues: BuildIssue[] = [];
+  const level = opts.level ?? 1;
   const species = SPECIES_BY_ID[build.species];
   const cls = build.class ? CLASS_BY_ID[build.class] : undefined;
   const bg = BACKGROUND_BY_ID[build.background];
   const taken = new Set<SkillId>();
+  const L = LEVEL_UP_STEP;
+  // Meldungen zu Dingen, die erst durch Aufstiege wachsen, gehören bei Stufe > 1 zum Aufstieg
+  const growStep = (creationStep: number) => (level > 1 ? L : creationStep);
+
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) issues.push({ step: L, message: `Stufe muss zwischen 1 und ${MAX_LEVEL} liegen.` });
 
   // 1 Spezies
   if (!species) {
@@ -204,28 +243,58 @@ export function validateBuild(build: CharacterBuild, opts: ValidateOptions = {})
     if (cls.id === "fighter" && !FIGHTING_STYLES.some((f) => f.id === build.fightingStyle)) issues.push({ step: 1, message: "Wähle einen Kampfstil." });
     if (cls.id === "cleric" && !DIVINE_ORDERS.some((o) => o.id === build.divineOrder)) issues.push({ step: 1, message: "Wähle eine göttliche Ordnung." });
 
-    if (cls.weaponMasteries > 0) {
+    const masteries = atLevel(cls.weaponMasteries, level);
+    if (masteries > 0) {
       const wm = build.weaponMasteries;
-      if (wm.length !== cls.weaponMasteries || !unique(wm) || !wm.every((id) => WEAPON_BY_ID[id] && canMasterWeapon(cls.id, WEAPON_BY_ID[id]))) {
-        issues.push({ step: 1, message: `Wähle genau ${cls.weaponMasteries} Waffen für die Waffenmeisterschaft.` });
+      if (wm.length !== masteries || !unique(wm) || !wm.every((id) => WEAPON_BY_ID[id] && canMasterWeapon(cls.id, WEAPON_BY_ID[id]))) {
+        issues.push({ step: growStep(1), message: `Wähle genau ${masteries} Waffen für die Waffenmeisterschaft.` });
       }
     }
 
     if (cls.spellcasting) {
       const sc = cls.spellcasting;
-      const cantripCount = sc.cantrips + (cls.id === "cleric" && build.divineOrder === "thaumaturge" ? 1 : 0);
+      const maxGrade = maxSpellLevel(sc, level);
+      const cantripCount = atLevel(sc.cantrips, level) + (cls.id === "cleric" && build.divineOrder === "thaumaturge" ? 1 : 0);
       if (build.cantrips.length !== cantripCount || !unique(build.cantrips) || !build.cantrips.every(spellsOf(sc.list, 0))) {
-        issues.push({ step: 1, message: `Wähle genau ${cantripCount} Zaubertricks.` });
+        issues.push({ step: growStep(1), message: `Wähle genau ${cantripCount} Zaubertricks.` });
       }
       if (sc.spellbook) {
-        if (build.spellbook.length !== sc.spellbook || !unique(build.spellbook) || !build.spellbook.every(spellsOf(sc.list, 1))) {
-          issues.push({ step: 1, message: `Wähle genau ${sc.spellbook} Zauber für dein Zauberbuch.` });
+        const bonus = cls.id === "wizard" ? evokerBonusSpells(level) : 0;
+        const size = atLevel(sc.spellbook, level) + bonus;
+        if (build.spellbook.length !== size || !unique(build.spellbook) || !build.spellbook.every(spellsOf(sc.list, 1, maxGrade))) {
+          issues.push({ step: growStep(1), message: `Dein Zauberbuch braucht genau ${size} Zauber bis zum ${maxGrade}. Grad.` });
+        }
+        const evocations = build.spellbook.filter((id) => SPELL_BY_ID[id]?.school === "Hervorrufung").length;
+        if (bonus > 0 && evocations < bonus) {
+          issues.push({ step: L, message: `Hervorrufungsgelehrter: Mindestens ${bonus} Zauber im Buch müssen Hervorrufungen sein.` });
         }
       }
-      const pool = sc.spellbook ? (id: string) => build.spellbook.includes(id) : spellsOf(sc.list, 1);
-      if (build.prepared.length !== sc.prepared || !unique(build.prepared) || !build.prepared.every(pool)) {
-        issues.push({ step: 1, message: `Bereite genau ${sc.prepared} Zauber vor${sc.spellbook ? " (aus deinem Zauberbuch)" : ""}.` });
+      const always = alwaysPreparedSpells(build, level);
+      const pool = sc.spellbook ? (id: string) => build.spellbook.includes(id) && spellsOf(sc.list, 1, maxGrade)(id) : spellsOf(sc.list, 1, maxGrade);
+      const preparedCount = atLevel(sc.prepared, level);
+      if (build.prepared.length !== preparedCount || !unique(build.prepared) || !build.prepared.every(pool)) {
+        issues.push({ step: growStep(1), message: `Bereite genau ${preparedCount} Zauber bis zum ${maxGrade}. Grad vor${sc.spellbook ? " (aus deinem Zauberbuch)" : ""}.` });
       }
+      if (build.prepared.some((id) => always.includes(id))) {
+        issues.push({ step: L, message: "Domänenzauber hast du ohnehin immer vorbereitet – wähle andere Zauber." });
+      }
+    }
+
+    // Trefferpunkte je Stufe ab Stufe 2
+    const gains = build.hpGains ?? [];
+    if (gains.length !== level - 1 || !gains.every((g) => Number.isInteger(g) && g >= 1 && g <= cls.hitDie)) {
+      issues.push({ step: L, message: "Die Trefferpunkte der Aufstiege fehlen oder sind ungültig." });
+    }
+
+    // Gelehrter (Magier Stufe 2)
+    if (cls.id === "wizard" && level >= 2) {
+      if (!build.scholarSkill || !SCHOLAR_SKILLS.includes(build.scholarSkill) || !proficientSkills(build).includes(build.scholarSkill)) {
+        issues.push({ step: L, message: "Gelehrter: Wähle eine geübte Fertigkeit aus Arkane Kunde, Geschichte, Heilkunde, Nachforschungen, Naturkunde oder Religion." });
+      } else if (build.expertise.includes(build.scholarSkill)) {
+        issues.push({ step: L, message: "Gelehrter: In dieser Fertigkeit hast du schon Expertise." });
+      }
+    } else if (build.scholarSkill) {
+      issues.push({ step: L, message: "Gelehrter gibt es erst ab Stufe 2 für Magier." });
     }
   }
 
@@ -254,6 +323,8 @@ export function validateBuild(build: CharacterBuild, opts: ValidateOptions = {})
     if (build.expertise.length !== 2 || !unique(build.expertise) || !build.expertise.every((s) => prof.includes(s))) {
       issues.push({ step: 2, message: "Expertise: Wähle zwei Fertigkeiten, in denen du geübt bist." });
     }
+  } else if (build.expertise.length > 0) {
+    issues.push({ step: 2, message: "Nur Schurken wählen Expertise bei der Erstellung." });
   }
 
   // 4 Werte
@@ -283,9 +354,21 @@ export function validateBuild(build: CharacterBuild, opts: ValidateOptions = {})
     if (!valid) {
       issues.push({ step: 3, message: `Verteile die Boni deines Hintergrunds: +2 und +1 oder dreimal +1 auf ${bg.abilities.map((a) => ABILITY_NAME[a]).join(", ")}.` });
     }
-    for (const [a, v] of entries) {
-      if ((build.baseScores[a] ?? 0) + v > MAX_ABILITY_SCORE) issues.push({ step: 3, message: `${ABILITY_NAME[a]} darf höchstens ${MAX_ABILITY_SCORE} sein.` });
-    }
+  }
+
+  // Attributswerterhöhung (Stufe 4)
+  const asiEntries = Object.entries(build.asi ?? {}).filter(([, v]) => v) as [AbilityId, number][];
+  if (level >= 4) {
+    const validAsi =
+      asiEntries.every(([a]) => ABILITY_IDS.includes(a)) &&
+      ((asiEntries.length === 1 && asiEntries[0][1] === 2) || (asiEntries.length === 2 && asiEntries.every(([, v]) => v === 1)));
+    if (!validAsi) issues.push({ step: L, message: "Attributswerterhöhung: +2 auf ein Attribut oder je +1 auf zwei Attribute." });
+  } else if (asiEntries.length > 0) {
+    issues.push({ step: L, message: "Eine Attributswerterhöhung gibt es erst auf Stufe 4." });
+  }
+  const scores = finalScores(build);
+  for (const a of ABILITY_IDS) {
+    if (scores[a] > MAX_ABILITY_SCORE) issues.push({ step: asiEntries.some(([x]) => x === a) ? L : 3, message: `${ABILITY_NAME[a]} darf höchstens ${MAX_ABILITY_SCORE} sein.` });
   }
 
   // 5 Ausrüstung

@@ -1,7 +1,7 @@
 "use client";
 
 import { MASTERABLE_WEAPONS } from "@/rules/build";
-import { CLASSES, CLASS_BY_ID, DIVINE_ORDERS } from "@/rules/classes";
+import { CLASSES, CLASS_BY_ID, DIVINE_ORDERS, atLevel } from "@/rules/classes";
 import { ABILITY_NAME, SKILL_BY_ID } from "@/rules/core";
 import { MASTERIES } from "@/rules/equipment";
 import { FIGHTING_STYLES } from "@/rules/feats";
@@ -12,7 +12,7 @@ import { ChipPicker, ChoiceGrid, Section, SpellPicker } from "./ui";
 export function StepClass({ build, set }: StepProps) {
   const cls = build.class ? CLASS_BY_ID[build.class] : undefined;
   const sc = cls?.spellcasting;
-  const cantripCount = sc ? sc.cantrips + (cls?.id === "cleric" && build.divineOrder === "thaumaturge" ? 1 : 0) : 0;
+  const cantripCount = sc ? atLevel(sc.cantrips, 1) + (cls?.id === "cleric" && build.divineOrder === "thaumaturge" ? 1 : 0) : 0;
 
   return (
     <div>
@@ -102,12 +102,12 @@ export function StepClass({ build, set }: StepProps) {
             </Section>
           )}
 
-          {cls.weaponMasteries > 0 && (
-            <Section title={`Waffenmeisterschaft (${cls.weaponMasteries})`} hint="Wähle Waffen, die du im Kampf nutzen willst. Ihre Meisterschaft gibt dir einen Zusatzeffekt.">
+          {atLevel(cls.weaponMasteries, 1) > 0 && (
+            <Section title={`Waffenmeisterschaft (${atLevel(cls.weaponMasteries, 1)})`} hint="Wähle Waffen, die du im Kampf nutzen willst. Ihre Meisterschaft gibt dir einen Zusatzeffekt.">
               <ChipPicker
                 options={MASTERABLE_WEAPONS(cls.id).map((w) => ({ id: w.id, label: `${w.name} · ${MASTERIES[w.mastery].name}` }))}
                 selected={build.weaponMasteries}
-                max={cls.weaponMasteries}
+                max={atLevel(cls.weaponMasteries, 1)}
                 onChange={(weaponMasteries) => set({ weaponMasteries })}
               />
             </Section>
@@ -125,28 +125,28 @@ export function StepClass({ build, set }: StepProps) {
               </Section>
               {sc.spellbook ? (
                 <>
-                  <Section title={`Zauberbuch (${sc.spellbook})`} hint="Diese Zauber stehen in deinem Zauberbuch.">
+                  <Section title={`Zauberbuch (${atLevel(sc.spellbook, 1)})`} hint="Diese Zauber stehen in deinem Zauberbuch.">
                     <SpellPicker
                       ids={SPELLS.filter((s) => s.level === 1 && s.lists.includes(sc.list)).map((s) => s.id)}
                       selected={build.spellbook}
-                      max={sc.spellbook}
+                      max={atLevel(sc.spellbook, 1)}
                       onChange={(spellbook) => set({ spellbook, prepared: build.prepared.filter((p) => spellbook.includes(p)) })}
                     />
                   </Section>
-                  <Section title={`Vorbereitete Zauber (${sc.prepared})`} hint={`Aus deinem Zauberbuch. Du hast ${sc.slots} Zauberplätze des 1. Grades.`}>
+                  <Section title={`Vorbereitete Zauber (${atLevel(sc.prepared, 1)})`} hint={`Aus deinem Zauberbuch. Du hast ${atLevel(sc.slots, 1)[0]} Zauberplätze des 1. Grades.`}>
                     {build.spellbook.length === 0 ? (
                       <p className="hint">Wähle zuerst Zauber für dein Zauberbuch.</p>
                     ) : (
-                      <SpellPicker ids={build.spellbook} selected={build.prepared} max={sc.prepared} onChange={(prepared) => set({ prepared })} />
+                      <SpellPicker ids={build.spellbook} selected={build.prepared} max={atLevel(sc.prepared, 1)} onChange={(prepared) => set({ prepared })} />
                     )}
                   </Section>
                 </>
               ) : (
-                <Section title={`Vorbereitete Zauber (${sc.prepared})`} hint={`Du hast ${sc.slots} Zauberplätze des 1. Grades. Nach jeder langen Rast kannst du neu wählen.`}>
+                <Section title={`Vorbereitete Zauber (${atLevel(sc.prepared, 1)})`} hint={`Du hast ${atLevel(sc.slots, 1)[0]} Zauberplätze des 1. Grades. Nach jeder langen Rast kannst du neu wählen.`}>
                   <SpellPicker
                     ids={SPELLS.filter((s) => s.level === 1 && s.lists.includes(sc.list)).map((s) => s.id)}
                     selected={build.prepared}
-                    max={sc.prepared}
+                    max={atLevel(sc.prepared, 1)}
                     onChange={(prepared) => set({ prepared })}
                   />
                 </Section>

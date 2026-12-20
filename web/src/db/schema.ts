@@ -160,6 +160,8 @@ export const characters = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     level: integer("level").notNull().default(1),
+    // Bis zu dieser Stufe darf aufgestiegen werden (gibt die Spielleitung frei)
+    levelUnlocked: integer("level_unlocked").notNull().default(1),
     build: jsonb("build").$type<CharacterBuild>().notNull(),
     hpCurrent: integer("hp_current").notNull(),
     hpTemp: integer("hp_temp").notNull().default(0),

@@ -30,7 +30,7 @@ export type SpellList = "cleric" | "wizard";
 export type Spell = {
   id: string; // englischer Schlüssel in kebab-case, z. B. "magic-missile"
   name: string; // deutscher Name
-  level: 0 | 1; // 0 = Zaubertrick
+  level: 0 | 1 | 2 | 3; // 0 = Zaubertrick
   lists: SpellList[];
   school: string; // deutsch, z. B. "Hervorrufung"
   castingTime: string; // z. B. "1 Aktion", "1 Bonusaktion", "1 Reaktion"
