@@ -10,3 +10,8 @@ Nie auf dem Server verwenden.
 | Spieler | Thorin | thorin@test.local | Lagerfeuer-Test-2026 |
 
 Lokale Datenbank zurücksetzen: Dev-Server stoppen, Ordner `web/.data` löschen, `npm run dev` neu starten.
+
+## Auf dem Server
+
+Auf https://erzaehlfeuer.anyh0me.de gibt es dieselben drei Konten, aber mit **anderen, zufälligen Passwörtern**.
+Sie stehen nur lokal in `web/TESTKONTEN-SERVER.local.md` (von Git ausgeschlossen). Die Passwörter oben funktionieren dort nicht.
