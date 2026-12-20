@@ -47,9 +47,12 @@ export default function PrivacyPage() {
 
         <Section title="KI-Funktionen">
           <p>
-            Später fassen KI-Funktionen Kampagnen zusammen. Dafür werden Kampagneninhalte an einen KI-Anbieter übertragen. Bevor das startet, ergänzen wir
-            hier Anbieter und Details und informieren dich in der App.
+            Die Spielleitung einer Kampagne kann KI-Funktionen einschalten (Zusammenfassungen, Kampagnen-Gedächtnis, Fragen an das Gedächtnis). Erst dann
+            werden dafür nötige Kampagneninhalte – Szenenbeiträge, Gedächtnis-Einträge und gestellte Fragen – an den KI-Anbieter Anthropic (Anthropic PBC,
+            USA) übertragen und dort verarbeitet. Für Zusammenfassungen und Antworten an Spieler werden nur Inhalte verwendet, die alle Spieler sehen dürfen.
+            Ohne eingeschaltete KI-Funktionen werden keine Inhalte übertragen.
           </p>
+          <p>[Rechtsgrundlage, Angaben zur Übermittlung in ein Drittland und Speicherdauer beim Anbieter – vor dem öffentlichen Start ergänzen]</p>
         </Section>
 
         <Section title="Deine Rechte">

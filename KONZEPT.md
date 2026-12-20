@@ -118,15 +118,15 @@ Grundsätze:
 
 ### MVP (Test mit eigener Runde)
 
-- [ ] Konto und Login
-- [ ] Kampagne anlegen, Spieler per Einladungslink hinzufügen
+- [x] Konto und Login
+- [x] Kampagne anlegen, Spieler per Einladungslink hinzufügen
 - [x] Charakter-Assistent nach SRD 5.2: Kämpfer, Schurke, Kleriker, Magier, Stufe 1–5 (Aufstieg gibt die Spielleitung frei)
-- [ ] Szenen-Threads mit Echtzeit (live) und Benachrichtigungen (async)
-- [ ] Würfel, verknüpft mit dem Charakterbogen
+- [x] Szenen-Threads mit Echtzeit (live) und Benachrichtigungen (async)
+- [x] Würfel, verknüpft mit dem Charakterbogen
 - [x] Kampf ohne Karte: Initiative, Trefferpunkte, Zustände (Kampfbühne mit Zonen Nahkampf/Nah/Fern, auch im Stream)
-- [ ] Push-Benachrichtigungen (PWA)
-- [ ] KI: Kampagnen-Gedächtnis
-- [ ] KI: Session-Zusammenfassung
+- [x] Push-Benachrichtigungen (PWA)
+- [x] KI: Kampagnen-Gedächtnis (Vorschläge aus Szenen, Prüfung durch die SL, Fragen mit Tageslimit)
+- [x] KI: Session-Zusammenfassung (je Szene, nur aus Spielerwissen, Freigabe durch die SL)
 - [ ] Rollen (SL, Co-SL, Spieler) und Geheimhaltung (SL-Notizen, verdeckte Würfe, Flüstern/private Szenen, getrenntes KI-Wissen)
 
 **Meilenstein:** Eigene Runde spielt regelmäßig damit → weiter zu Phase 2.

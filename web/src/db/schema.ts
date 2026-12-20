@@ -53,6 +53,9 @@ export const campaigns = pgTable("campaigns", {
   streamToken: text("stream_token").unique(),
   streamSceneId: uuid("stream_scene_id"),
   streamRecap: text("stream_recap").notNull().default(""),
+  // KI-Funktionen: erst nach Einwilligung der Spielleitung (Inhalte gehen an den KI-Anbieter)
+  aiEnabled: boolean("ai_enabled").notNull().default(false),
+  aiConsentAt: timestamp("ai_consent_at", { withTimezone: true }),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => users.id),
@@ -267,6 +270,61 @@ export const pushSubscriptions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+// Kampagnen-Gedächtnis: Personen, Orte, Gegenstände, Plotfäden. KI schlägt vor (Entwurf), die Spielleitung gibt frei.
+export const memoryEntries = pgTable(
+  "memory_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"person" | "place" | "item" | "thread" | "event">().notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    // "all" = Spielerwissen, "gm" = nur Spielleitung
+    visibility: text("visibility").$type<"all" | "gm">().notNull().default("all"),
+    status: text("status").$type<"draft" | "published">().notNull().default("draft"),
+    sourceSceneId: uuid("source_scene_id").references(() => scenes.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("memory_entries_campaign_idx").on(t.campaignId)],
+);
+
+// "Was bisher geschah" je Szene – nur aus Spielerwissen erstellt, von der Spielleitung freigegeben
+export const sceneSummaries = pgTable("scene_summaries", {
+  sceneId: uuid("scene_id")
+    .primaryKey()
+    .references(() => scenes.id, { onDelete: "cascade" }),
+  campaignId: uuid("campaign_id")
+    .notNull()
+    .references(() => campaigns.id, { onDelete: "cascade" }),
+  body: text("body").notNull().default(""),
+  status: text("status").$type<"draft" | "published">().notNull().default("draft"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+});
+
+// Protokoll der KI-Aufrufe: für Tageslimits und die Kostenübersicht der Spielleitung
+export const aiRequests = pgTable(
+  "ai_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"memory-extract" | "memory-ask" | "summary">().notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_requests_campaign_idx").on(t.campaignId, t.createdAt)],
 );
 
 export type User = typeof users.$inferSelect;
