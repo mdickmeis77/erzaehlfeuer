@@ -1,3 +1,6 @@
 node_modules/
 .env
 .env.*
+
+# Lokale Notizen mit Zugangsdaten (nie ins Repo)
+*.local.md
