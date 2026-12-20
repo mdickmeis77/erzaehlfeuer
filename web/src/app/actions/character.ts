@@ -2,6 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { publishCampaign } from "@/lib/realtime";
 import { redirect } from "next/navigation";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -9,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { getMembership, isUuid } from "@/lib/campaign";
 import { canManageCharacter } from "@/lib/character";
 import { recordCharacterInitiative } from "@/lib/combat";
+import { notifyNewPost } from "@/lib/notify";
 import { rollDice, withAdvantage } from "@/lib/dice";
 import { requireScene } from "@/lib/scene";
 import { isGm } from "@/lib/visibility";
@@ -101,6 +103,7 @@ export async function createCharacter(campaignId: string, _: CreateCharacterStat
     .returning({ id: schema.characters.id });
   if (build.rollId) await db.update(schema.abilityRolls).set({ usedAt: new Date() }).where(eq(schema.abilityRolls.id, build.rollId));
 
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}`);
   redirect(`/kampagnen/${campaignId}/charaktere/${created.id}?neu=1`);
 }
@@ -132,6 +135,7 @@ export async function updateHitPoints(campaignId: string, characterId: string, f
     return;
   }
   await getDb().update(schema.characters).set({ hpCurrent, hpTemp, updatedAt: new Date() }).where(eq(schema.characters.id, c.id));
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}/charaktere/${c.id}`);
 }
 
@@ -150,6 +154,7 @@ export async function updateCharacterNotes(campaignId: string, characterId: stri
       updatedAt: new Date(),
     })
     .where(eq(schema.characters.id, c.id));
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}/charaktere/${c.id}`);
 }
 
@@ -160,6 +165,7 @@ export async function deleteCharacter(campaignId: string, characterId: string, f
   if (!c) return;
   if (str(fd, "confirm") !== c.name) redirect(`/kampagnen/${campaignId}/charaktere/${c.id}?loeschen=falsch`);
   await getDb().delete(schema.characters).where(eq(schema.characters.id, c.id));
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}`);
   redirect(`/kampagnen/${campaignId}`);
 }
@@ -193,7 +199,20 @@ export async function rollCharacterCheck(campaignId: string, characterId: string
   // Initiative-Wurf im laufenden Kampf direkt eintragen
   if (str(fd, "check") === "initiative") await recordCharacterInitiative(sceneId, c.id, roll.total);
 
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
+  void notifyNewPost({
+    campaignId,
+    sceneId,
+    authorId: m.user.id,
+    speakerName: c.name,
+    body: str(fd, "note").slice(0, 500),
+    rollLabel: label,
+    rollTotal: roll.total,
+    rollHidden: hidden,
+    visibility: "all",
+    whisperTo: null,
+  });
   return { sentAt: Date.now(), total: roll.total, label };
 }
 
@@ -205,5 +224,6 @@ export async function setAbilityMethods(campaignId: string, fd: FormData) {
   const chosen = ABILITY_METHODS.map((x) => x.id).filter((id) => fd.get(id) === "on");
   if (chosen.length === 0) redirect(`/kampagnen/${campaignId}?einstellung=leer`);
   await getDb().update(schema.campaigns).set({ abilityMethods: chosen }).where(eq(schema.campaigns.id, campaignId));
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}`);
 }

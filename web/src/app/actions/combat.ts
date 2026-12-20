@@ -2,6 +2,8 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { notifyTurn } from "@/lib/notify";
+import { publishCampaign } from "@/lib/realtime";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -38,7 +40,10 @@ async function requireEncounter(sceneId: string) {
   return data;
 }
 
-const done = (campaignId: string, sceneId: string) => revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
+const done = (campaignId: string, sceneId: string) => {
+  revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
+  publishCampaign(campaignId);
+};
 
 async function gmPost(sceneId: string, authorId: string, body: string) {
   await getDb().insert(schema.posts).values({ sceneId, authorId, asGm: true, body });
@@ -137,6 +142,7 @@ export async function rollInitiative(campaignId: string, sceneId: string) {
   const fresh = await requireEncounter(sceneId);
   if (!fresh.encounter.currentId && fresh.order.length > 0) {
     await db.update(schema.encounters).set({ currentId: fresh.order[0].id, round: 1 }).where(eq(schema.encounters.id, fresh.encounter.id));
+    void notifyTurn(campaignId, sceneId, fresh.order[0].characterId);
     const visible = fresh.order.filter((c) => !c.hidden);
     await gmPost(sceneId, user.id, `Initiative: ${visible.map((c) => `${c.name} ${c.initiative}`).join(" · ")}`);
   }
@@ -165,6 +171,7 @@ export async function nextTurn(campaignId: string, sceneId: string) {
     .set({ currentId: order[nextState.turnIndex].id, round: nextState.round })
     .where(eq(schema.encounters.id, data.encounter.id));
   done(campaignId, sceneId);
+  void notifyTurn(campaignId, sceneId, order[nextState.turnIndex].characterId);
 }
 
 async function combatantOf(sceneId: string, combatantId: string) {

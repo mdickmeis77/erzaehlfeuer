@@ -252,6 +252,23 @@ export const combatants = pgTable(
   (t) => [index("combatants_encounter_idx").on(t.encounterId)],
 );
 
+// Push-Benachrichtigungen: ein Eintrag pro Gerät/Browser, auf dem jemand Benachrichtigungen eingeschaltet hat
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Character = typeof characters.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;

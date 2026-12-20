@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyNewPost } from "@/lib/notify";
+import { publishCampaign } from "@/lib/realtime";
 import { redirect } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -42,6 +44,7 @@ export async function createScene(campaignId: string, fd: FormData) {
     }
   }
 
+  publishCampaign(campaignId);
   redirect(`/kampagnen/${campaignId}/szenen/${scene.id}`);
 }
 
@@ -86,14 +89,16 @@ export async function createPost(campaignId: string, sceneId: string, _: PostSta
 
   // Als eigener Charakter sprechen (nur Charaktere dieser Kampagne, die einem selbst gehören)
   let characterId: string | null = null;
+  let characterName: string | null = null;
   const asCharacter = str(fd, "characterId");
   if (asCharacter && !asGm && !speaker) {
     const [own] = await getDb()
-      .select({ id: schema.characters.id })
+      .select({ id: schema.characters.id, name: schema.characters.name })
       .from(schema.characters)
       .where(and(eq(schema.characters.id, asCharacter), eq(schema.characters.campaignId, campaignId), eq(schema.characters.ownerId, user.id)));
     if (!own) return { error: "Diesen Charakter kannst du nicht spielen." };
     characterId = own.id;
+    characterName = own.name;
   }
 
   await getDb().insert(schema.posts).values({
@@ -109,6 +114,20 @@ export async function createPost(campaignId: string, sceneId: string, _: PostSta
     rollHidden,
   });
 
+  publishCampaign(campaignId);
   revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
+  // Benachrichtigungen laufen im Hintergrund weiter und halten das Senden nicht auf
+  void notifyNewPost({
+    campaignId,
+    sceneId,
+    authorId: user.id,
+    speakerName: speaker ?? (asGm ? "Spielleitung" : (characterName ?? user.displayName)),
+    body,
+    rollLabel: roll ? roll.expression : null,
+    rollTotal: roll?.total ?? null,
+    rollHidden,
+    visibility: gmNote ? "gm" : whisperTo ? "whisper" : "all",
+    whisperTo,
+  });
   return { sentAt: Date.now() };
 }
