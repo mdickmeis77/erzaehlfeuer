@@ -246,7 +246,8 @@ TMview ist kein amtliches Register, ein fehlender DNS-Eintrag ist kein sicherer 
 
 - Offen erzählen, dass Erzählfeuer ohne Programmierkenntnisse mit KI gebaut wird.
 - Botschaft: KI ist Werkzeug für die Spielleitung, ersetzt keine Menschen.
-- Keine KI-Bilder für Logo, Szenenbilder, Werbung.
+- Logo: mit KI erstellt (entschieden 2026-12-20) und offen so kommuniziert. Datei: `social/assets/logo_erzaehlfeuer.jpeg`. Ein reines KI-Bild ist urheberrechtlich kaum geschützt; die Wortmarke „Erzählfeuer“ bleibt davon unberührt. Für eine eingetragene Bildmarke später ggf. von einem Menschen überarbeiten lassen.
+- Szenenbilder und Werbung weiterhin ohne KI-Bilder, solange nicht anders entschieden.
 - Kritik sachlich beantworten, nicht löschen.
 
 Impressumspflicht für geschäftsmäßige Accounts vor dem ersten Beitrag klären.
@@ -264,7 +265,7 @@ Impressumspflicht für geschäftsmäßige Accounts vor dem ersten Beitrag kläre
 - [ ] Entwickler- und Rechtsprüfung vor Marktstart einplanen
 - [ ] Serverstandort in der EU bestätigen und externes Backup-Ziel festlegen (tägliches lokales Backup läuft; Kopie auf die Storage Box fehlt noch)
 - [x] SSH-Zugang für Claude (Schlüssel; Docker-VM über den Proxmox-Host, siehe deploy/README.md)
-- [ ] Subdomain erzaehlfeuer.anyh0me.de: Server und Caddy eingerichtet (2026-12-20), DNS-A-Eintrag auf 95.217.151.61 fehlt noch
+- [x] Subdomain erzaehlfeuer.anyh0me.de: Server, Caddy und DNS eingerichtet (2026-12-20)
 - [ ] Konten „erzaehlfeuer“ anlegen: Instagram und Discord-Server; Namen auf TikTok, Bluesky, YouTube sichern
 - [ ] Impressum für Social Media klären (Impressums-Dienst oder Gewerbeanmeldung), vor dem ersten Beitrag
-- [ ] Budget für ein von Menschen gestaltetes Logo einplanen
+- [x] Logo vorhanden (mit KI erstellt); optional später von einem Menschen überarbeiten lassen
