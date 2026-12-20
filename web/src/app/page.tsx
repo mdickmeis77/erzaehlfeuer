@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { listCampaignsForUser, ROLE_LABEL } from "@/lib/campaign";
@@ -59,6 +60,15 @@ function Landing() {
     <main className="page">
       <section className="mx-auto grid max-w-5xl items-center gap-10 py-10 md:grid-cols-[1.2fr_1fr]">
         <div>
+          <Image
+            src="/logo-wappen.jpg"
+            alt="Erzählfeuer-Logo: ein Lagerfeuer mit einem Zwanzigseiter auf einem offenen Buch"
+            width={512}
+            height={512}
+            className="mb-6 h-auto w-40 rounded-3xl border border-line shadow-lg md:w-52"
+            unoptimized
+            priority
+          />
           <p className="eyebrow">Pen &amp; Paper online · im Aufbau</p>
           <h1 className="mt-3 font-serif text-5xl leading-tight">Erzählfeuer</h1>
           <p className="mt-4 text-lg text-muted">

@@ -780,3 +780,21 @@ button.stat:hover,
   opacity: 0.4;
   text-decoration: line-through;
 }
+
+/* Logo im Stream */
+.st-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.st-logo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
+  border: 1px solid rgba(238, 138, 60, 0.45);
+}
+.st-page .st-logo {
+  width: 120px;
+  height: 120px;
+}

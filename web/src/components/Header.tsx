@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,7 +9,7 @@ export async function Header() {
     <header data-site-header className="border-b border-line">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 font-serif text-xl">
-          <span aria-hidden className="text-ember">🔥</span>
+          <Image src="/logo-symbol-64.png" alt="" width={32} height={32} className="rounded-full" unoptimized priority />
           Erzählfeuer
         </Link>
         {user ? (
