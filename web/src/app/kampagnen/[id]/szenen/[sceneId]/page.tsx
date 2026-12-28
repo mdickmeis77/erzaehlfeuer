@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { startCombat } from "@/app/actions/combat";
+import { openScene } from "@/app/actions/scene";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { CombatStage } from "@/components/combat/CombatStage";
 import { SceneSummary } from "@/components/ai/SceneSummary";
@@ -53,6 +54,12 @@ export default async function ScenePage({ params }: { params: Promise<{ id: stri
       </div>
       {scene.visibility === "restricted" && (
         <p className="hint mb-2">Sichtbar für: Spielleitung{participants.length > 0 && `, ${participants.map((p) => p.displayName).join(", ")}`}</p>
+      )}
+      {gm && scene.visibility === "restricted" && participants.length === 0 && (
+        <form action={openScene.bind(null, id, sceneId)} className="my-3 flex flex-wrap items-center gap-3">
+          <button className="btn">Szene für alle öffnen</button>
+          <span className="hint text-sm">Notizen der Spielleitung bleiben geheim.</span>
+        </form>
       )}
       {scene.description && <p className="post post-gm mt-3 whitespace-pre-line">{scene.description}</p>}
       <SceneSummary campaignId={id} sceneId={sceneId} summary={summary} gm={gm} aiEnabled={campaign.aiEnabled} />
