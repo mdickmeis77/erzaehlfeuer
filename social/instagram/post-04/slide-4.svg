@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="540" cy="1350" r="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ee8a3c" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#ee8a3c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="#1b1412"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <circle cx="902" cy="1150" r="4" fill="#ffc27a" opacity="0.55"/>
+  <circle cx="948" cy="1080" r="3" fill="#ffc27a" opacity="0.4"/>
+  <circle cx="130" cy="1195" r="3" fill="#ffc27a" opacity="0.45"/>
+  
+  <text x="96" y="200" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" fill="#ee8a3c" text-anchor="start" letter-spacing="6">KLARE REGELN</text>
+  <text x="96" y="320" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="400" fill="#f4ebe0" text-anchor="start">Werkzeug,</text>
+  <text x="96" y="410" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="400" fill="#ee8a3c" text-anchor="start">keine Spielleitung.</text>
+  
+  <circle cx="110" cy="536" r="9" fill="#ee8a3c"/>
+  <text x="146" y="550" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="400" fill="#f4ebe0" text-anchor="start">Nur, wenn du es willst</text>
+  <text x="146" y="602" font-family="'Segoe UI', Arial, sans-serif" font-size="32" font-weight="400" fill="#c2b09e" text-anchor="start">Ohne deinen Klick macht die KI nichts.</text>
+  
+  <circle cx="110" cy="686" r="9" fill="#ee8a3c"/>
+  <text x="146" y="700" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="400" fill="#f4ebe0" text-anchor="start">Du hast das letzte Wort</text>
+  <text x="146" y="752" font-family="'Segoe UI', Arial, sans-serif" font-size="32" font-weight="400" fill="#c2b09e" text-anchor="start">Vorher sieht den Entwurf niemand außer dir.</text>
+  
+  <circle cx="110" cy="836" r="9" fill="#ee8a3c"/>
+  <text x="146" y="850" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="400" fill="#f4ebe0" text-anchor="start">Geheimnisse bleiben geheim</text>
+  <text x="146" y="902" font-family="'Segoe UI', Arial, sans-serif" font-size="32" font-weight="400" fill="#c2b09e" text-anchor="start">Was nur du wissen sollst, sehen Spieler nicht.</text>
+  
+  <circle cx="110" cy="986" r="9" fill="#ee8a3c"/>
+  <text x="146" y="1000" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="400" fill="#f4ebe0" text-anchor="start">Erzählen musst du selbst</text>
+  <text x="146" y="1052" font-family="'Segoe UI', Arial, sans-serif" font-size="32" font-weight="400" fill="#c2b09e" text-anchor="start">Und genau so soll es sein.</text>
+
+  <text x="96" y="1270" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="400" fill="#c2b09e" text-anchor="start">@erzaehlfeuer</text>
+  <text x="984" y="1270" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="400" fill="#c2b09e" text-anchor="end">4 / 5</text>
+</svg>

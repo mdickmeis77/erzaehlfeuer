@@ -6,7 +6,8 @@
   "scripts": {
     "post-01": "node instagram/post-01/build.mjs",
     "post-02": "node instagram/post-02/build.mjs",
-    "post-03": "node instagram/post-03/build.mjs"
+    "post-03": "node instagram/post-03/build.mjs",
+    "post-04": "node instagram/post-04/build.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2"
