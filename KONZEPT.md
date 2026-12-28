@@ -127,6 +127,7 @@ Grundsätze:
 - [x] Push-Benachrichtigungen (PWA)
 - [x] KI: Kampagnen-Gedächtnis (Vorschläge aus Szenen, Prüfung durch die SL, Fragen mit Tageslimit)
 - [x] KI: Session-Zusammenfassung (je Szene, nur aus Spielerwissen, Freigabe durch die SL)
+- [x] KI: Kampagne entwerfen (Eckdaten → Entwurf, Prüfung durch die SL, dann Kampagne mit Gedächtnis und Startszenen)
 - [ ] Rollen (SL, Co-SL, Spieler) und Geheimhaltung (SL-Notizen, verdeckte Würfe, Flüstern/private Szenen, getrenntes KI-Wissen)
 
 **Meilenstein:** Eigene Runde spielt regelmäßig damit → weiter zu Phase 2.

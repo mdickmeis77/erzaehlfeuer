@@ -10,6 +10,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { DraftContent, DraftInput } from "@/lib/campaignDraft";
 import type { RollResult } from "@/lib/dice";
 import type { CharacterBuild } from "@/rules/build";
 import type { AbilityMethod } from "@/rules/core";
@@ -307,18 +308,34 @@ export const sceneSummaries = pgTable("scene_summaries", {
   publishedAt: timestamp("published_at", { withTimezone: true }),
 });
 
+// Mit KI entworfene Kampagnen: gehören nur der Person, die sie erstellt hat, bis sie daraus eine Kampagne anlegt
+export const campaignDrafts = pgTable(
+  "campaign_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    input: jsonb("input").$type<DraftInput>().notNull(),
+    content: jsonb("content").$type<DraftContent>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("campaign_drafts_user_idx").on(t.userId)],
+);
+
 // Protokoll der KI-Aufrufe: für Tageslimits und die Kostenübersicht der Spielleitung
 export const aiRequests = pgTable(
   "ai_requests",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    campaignId: uuid("campaign_id")
-      .notNull()
-      .references(() => campaigns.id, { onDelete: "cascade" }),
+    // Leer, solange aus einem Kampagnen-Entwurf noch keine Kampagne geworden ist
+    campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "cascade" }),
+    draftId: uuid("draft_id"),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"memory-extract" | "memory-ask" | "summary">().notNull(),
+    kind: text("kind").$type<"memory-extract" | "memory-ask" | "summary" | "campaign-draft" | "campaign-part">().notNull(),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),

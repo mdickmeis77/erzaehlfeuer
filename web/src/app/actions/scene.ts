@@ -48,6 +48,20 @@ export async function createScene(campaignId: string, fd: FormData) {
   redirect(`/kampagnen/${campaignId}/szenen/${scene.id}`);
 }
 
+// Vorbereitete Szene (privat, noch ohne Teilnehmer) für alle Mitglieder öffnen
+export async function openScene(campaignId: string, sceneId: string) {
+  const user = await requireUser();
+  const role = await getMembership(campaignId, user.id);
+  if (!isGm(role) || !role) return;
+  await requireScene(campaignId, sceneId, { userId: user.id, role });
+  const db = getDb();
+  const [participant] = await db.select({ id: schema.sceneParticipants.userId }).from(schema.sceneParticipants).where(eq(schema.sceneParticipants.sceneId, sceneId)).limit(1);
+  if (participant) return;
+  await db.update(schema.scenes).set({ visibility: "all" }).where(eq(schema.scenes.id, sceneId));
+  publishCampaign(campaignId);
+  revalidatePath(`/kampagnen/${campaignId}/szenen/${sceneId}`);
+}
+
 export type PostState = { error?: string; sentAt?: number } | undefined;
 
 export async function createPost(campaignId: string, sceneId: string, _: PostState, fd: FormData): Promise<PostState> {

@@ -54,6 +54,10 @@ export default function PrivacyPage() {
             gespeichert. Für Zusammenfassungen und Antworten an Spieler werden nur Inhalte verwendet, die alle Spieler sehen dürfen.
             Ohne eingeschaltete KI-Funktionen werden keine Inhalte übertragen.
           </p>
+          <p>
+            Wer eine Kampagne mit KI entwerfen lässt, stimmt dem im Formular ausdrücklich zu. Dann werden die eingegebenen Angaben und der jeweilige Entwurf auf
+            demselben Weg übertragen. Entwürfe sieht nur, wer sie erstellt hat. Wir speichern sie, bis daraus eine Kampagne angelegt oder der Entwurf gelöscht wird.
+          </p>
           <p>[Rechtsgrundlage, Angaben zur Übermittlung in ein Drittland und Speicherdauer beim Anbieter – vor dem öffentlichen Start ergänzen]</p>
         </Section>
 

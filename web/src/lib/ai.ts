@@ -14,11 +14,18 @@ const PRICE_IN = 4;
 const PRICE_OUT = 20;
 
 export type AiKind = "memory-extract" | "memory-ask" | "summary";
+export type DraftAiKind = "campaign-draft" | "campaign-part";
 
 // Tageslimits pro Person und Kampagne (Kosten im Blick behalten)
 export const DAILY_LIMITS: Record<"gm" | "player", Record<AiKind, number>> = {
   gm: { "memory-extract": 30, "memory-ask": 50, summary: 30 },
   player: { "memory-extract": 0, "memory-ask": 10, summary: 0 },
+};
+
+// Kampagnen-Entwürfe: Limits pro Person, dazu eine Obergrenze für alle zusammen (schützt das KI-Guthaben)
+export const DRAFT_LIMITS: Record<DraftAiKind, { user: number; total: number }> = {
+  "campaign-draft": { user: 5, total: 30 },
+  "campaign-part": { user: 20, total: 100 },
 };
 
 export const aiFake = () => process.env.AI_FAKE === "1";
@@ -35,6 +42,19 @@ export async function usedToday(campaignId: string, userId: string, kind: AiKind
     .from(schema.aiRequests)
     .where(and(eq(schema.aiRequests.campaignId, campaignId), eq(schema.aiRequests.userId, userId), eq(schema.aiRequests.kind, kind), gte(schema.aiRequests.createdAt, since)));
   return row?.n ?? 0;
+}
+
+// Entwürfe gehören noch zu keiner Kampagne: Aufrufe der Person und aller zusammen in den letzten 24 Stunden
+export async function draftsUsedToday(userId: string, kind: DraftAiKind) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [row] = await getDb()
+    .select({
+      total: sql<number>`count(*)::int`,
+      user: sql<number>`(count(*) filter (where ${schema.aiRequests.userId} = ${userId}))::int`,
+    })
+    .from(schema.aiRequests)
+    .where(and(eq(schema.aiRequests.kind, kind), gte(schema.aiRequests.createdAt, since)));
+  return { user: row?.user ?? 0, total: row?.total ?? 0 };
 }
 
 export async function monthlyUsage(campaignId: string) {
@@ -55,9 +75,11 @@ export async function monthlyUsage(campaignId: string) {
 }
 
 type CallInput<S extends z.ZodType> = {
-  kind: AiKind;
-  campaignId: string;
+  kind: AiKind | DraftAiKind;
+  campaignId: string | null;
+  draftId?: string;
   userId: string;
+  maxTokens?: number;
   system: string;
   prompt: string;
   schema: S;
@@ -107,7 +129,7 @@ export async function callStructured<S extends z.ZodType>(input: CallInput<S>): 
   ];
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const data = await post(messages);
+    const data = await post(messages, input.maxTokens ?? 8000);
     await logRequest(input, data.usage?.prompt_tokens ?? 0, data.usage?.completion_tokens ?? 0, data.model ?? AI_MODEL);
     const choice = data.choices?.[0];
     if (choice?.finish_reason === "content_filter" || choice?.finish_reason === "refusal") throw new AiError("Die KI hat diese Anfrage abgelehnt.");
@@ -120,13 +142,13 @@ export async function callStructured<S extends z.ZodType>(input: CallInput<S>): 
   throw new AiError("Die Antwort der KI konnte nicht gelesen werden. Bitte versuch es noch einmal.");
 }
 
-async function post(messages: { role: string; content: string }[]): Promise<ChatResponse> {
+async function post(messages: { role: string; content: string }[], maxTokens: number): Promise<ChatResponse> {
   let res: Response;
   try {
     res = await fetch(API_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages }),
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: maxTokens, messages }),
       signal: AbortSignal.timeout(180_000),
     });
   } catch (err) {
@@ -144,6 +166,6 @@ async function post(messages: { role: string; content: string }[]): Promise<Chat
   throw new AiError(`Die KI hat nicht geantwortet (Fehler ${res.status}).`);
 }
 
-async function logRequest(input: { kind: AiKind; campaignId: string; userId: string }, inputTokens: number, outputTokens: number, model: string) {
-  await getDb().insert(schema.aiRequests).values({ campaignId: input.campaignId, userId: input.userId, kind: input.kind, model, inputTokens, outputTokens });
+async function logRequest(input: { kind: AiKind | DraftAiKind; campaignId: string | null; draftId?: string; userId: string }, inputTokens: number, outputTokens: number, model: string) {
+  await getDb().insert(schema.aiRequests).values({ campaignId: input.campaignId, draftId: input.draftId, userId: input.userId, kind: input.kind, model, inputTokens, outputTokens });
 }
