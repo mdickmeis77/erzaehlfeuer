@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="540" cy="1350" r="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ee8a3c" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#ee8a3c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="#1b1412"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <circle cx="902" cy="1150" r="4" fill="#ffc27a" opacity="0.55"/>
+  <circle cx="948" cy="1080" r="3" fill="#ffc27a" opacity="0.4"/>
+  <circle cx="130" cy="1195" r="3" fill="#ffc27a" opacity="0.45"/>
+  
+  <text x="96" y="160" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" fill="#ee8a3c" text-anchor="start" letter-spacing="6">DER ENTWURF</text>
+  <text x="96" y="222" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="400" fill="#f4ebe0" text-anchor="start">Alles lässt sich ändern.</text>
+  <rect x="70" y="250" width="940" height="900" rx="36" fill="#f7f1e8" stroke="#3d2f29" stroke-width="3"/>
+  <text x="100" y="312" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#2b211d" text-anchor="start">Titel</text><text x="980" y="312" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="600" fill="#b4601f" text-anchor="end">Neu vorschlagen</text>
+  <rect x="100" y="334" width="880" height="66" rx="14" fill="#ffffff" stroke="#cbbfb0" stroke-width="2"/><text x="122" y="376" font-family="'Segoe UI', Arial, sans-serif" font-size="27" font-weight="400" fill="#2b211d" text-anchor="start">Nebel über Trübwasser</text>
+  <text x="100" y="462" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#2b211d" text-anchor="start">Personen</text><text x="980" y="462" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="600" fill="#b4601f" text-anchor="end">Neu vorschlagen</text>
+  <rect x="100" y="484" width="880" height="270" rx="14" fill="#ffffff" stroke="#cbbfb0" stroke-width="2"/>
+  <text x="122" y="528" font-family="'Segoe UI', Arial, sans-serif" font-size="27" font-weight="700" fill="#2b211d" text-anchor="start">Fährfrau Runa</text><text x="958" y="528" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="400" fill="#7a6a5d" text-anchor="end">Streichen</text>
+  <text x="122" y="572" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="400" fill="#2b211d" text-anchor="start">Bringt jeden über den See und stellt keine Fragen.</text>
+  <rect x="122" y="600" width="836" height="130" rx="14" fill="#fdf6ee" stroke="#ee8a3c" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="142" y="640" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="700" fill="#2b211d" text-anchor="start">Geheimnis</text><rect x="270" y="615" width="200" height="36" rx="18" fill="#fbe3cf" stroke="#ee8a3c"/><text x="370" y="640" font-family="'Segoe UI', Arial, sans-serif" font-size="19" font-weight="600" fill="#b4601f" text-anchor="middle">Nur Spielleitung</text>
+  <text x="142" y="698" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="400" fill="#2b211d" text-anchor="start">Sie weiß, wer nachts die Laternen löscht.</text>
+  <text x="100" y="816" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#2b211d" text-anchor="start">Startszenen</text><text x="980" y="816" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="600" fill="#b4601f" text-anchor="end">Neu vorschlagen</text>
+  <rect x="100" y="838" width="880" height="78" rx="14" fill="#ffffff" stroke="#cbbfb0" stroke-width="2"/><text x="122" y="886" font-family="'Segoe UI', Arial, sans-serif" font-size="25" font-weight="600" fill="#2b211d" text-anchor="start">1 · Die letzte Fähre</text><text x="958" y="886" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="400" fill="#7a6a5d" text-anchor="end">Sofort offen</text>
+  <rect x="100" y="928" width="880" height="78" rx="14" fill="#ffffff" stroke="#cbbfb0" stroke-width="2"/><text x="122" y="976" font-family="'Segoe UI', Arial, sans-serif" font-size="25" font-weight="600" fill="#2b211d" text-anchor="start">2 · Licht im Schilf</text><text x="958" y="976" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="400" fill="#7a6a5d" text-anchor="end">Öffnest du später</text>
+  <rect x="100" y="1042" width="330" height="72" rx="16" fill="#ee8a3c"/><text x="265" y="1088" font-family="'Segoe UI', Arial, sans-serif" font-size="27" font-weight="700" fill="#2b211d" text-anchor="middle">Kampagne anlegen</text>
+  <text x="540" y="1206" font-family="'Segoe UI', Arial, sans-serif" font-size="26" font-weight="400" fill="#c2b09e" text-anchor="middle" font-style="italic">Skizze – Namen und Texte sind Beispiele</text>
+
+  <text x="96" y="1270" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="400" fill="#c2b09e" text-anchor="start">@erzaehlfeuer</text>
+  <text x="984" y="1270" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="400" fill="#c2b09e" text-anchor="end">3 / 5</text>
+</svg>
